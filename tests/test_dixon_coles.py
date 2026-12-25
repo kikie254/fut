@@ -1,3 +1,5 @@
+import math
+
 import pytest
 
 from fut.model.dixon_coles import (
@@ -25,9 +27,7 @@ def test_dixon_coles_matrix_is_normalized_and_non_negative():
 
 
 def test_zero_rho_reduces_to_independent_poisson():
-    assert score_probability(0, 0, 1.4, 1.1, 0.0) == pytest.approx(
-        score_probability(0, 0, 1.4, 1.1, 0.0)
-    )
+    assert score_probability(0, 0, 1.4, 1.1, 0.0) == pytest.approx(math.exp(-2.5))
 
 
 def test_rho_fit_requires_minimum_training_history():
