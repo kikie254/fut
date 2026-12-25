@@ -3,6 +3,7 @@
 import { FormEvent, useMemo, useState } from "react";
 import Link from "next/link";
 import FixtureExplorer from "./components/FixtureExplorer";
+import UpcomingBoard from "./components/UpcomingBoard";
 import PerformancePanel from "./components/PerformancePanel";
 
 type Prediction = {
@@ -89,6 +90,7 @@ export default function Home() {
         <p className="hero-copy">A data-first football intelligence workspace. Explore score distributions and match probabilities without pretending uncertainty does not exist.</p>
       </section>
 
+      <UpcomingBoard />
       <FixtureExplorer />
 
       <section className="workspace">
