@@ -1,0 +1,1 @@
+"""FUT football intelligence package."""
