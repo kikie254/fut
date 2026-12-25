@@ -30,3 +30,28 @@ Potential features: rolling goals and xG for/against, home/away splits, Elo, res
 
 ## Release gates
 No public accuracy headline until there are at least 1,000 genuinely out-of-sample settled forecasts for the stated market scope, a published time window, comparison baselines, calibration evidence and confidence intervals. Higher thresholds may be needed for individual leagues or niche markets. Never extrapolate one market's accuracy to another.
+
+
+## Odds-maker layer (research implementation)
+
+FUT now converts coherent scoreline-derived probabilities into decimal prices.
+The initial implementation includes 1X2, BTTS, match totals from 0.5 to 5.5,
+and home/away team totals. A configurable proportional margin is applied to
+each mutually exclusive market group; the UI currently uses a 5% illustrative
+target margin.
+
+FUT also includes power-method and proportional overround removal for a
+complete bookmaker market, plus a model-versus-market comparison that reports
+probability edge and expected value per unit at the supplied quote.
+
+Important limitations:
+- Modelled prices are not bookmaker quotes or evidence of an exploitable edge.
+- No live odds provider is connected under the free-data configuration.
+- No historical closing-odds archive is currently available for CLV validation.
+- The independent-Poisson baseline is not calibrated and uses analyst-entered
+  expected goals in the interactive analysis form.
+- The 5% margin is a display assumption, not a claim about any bookmaker's margin.
+
+A production release gate requires verified fixture-level features, market-specific
+calibration, odds snapshots with timestamps, walk-forward evaluation and closing-line
+value measurement before value flags or automated recommendations are enabled.
