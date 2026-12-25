@@ -93,6 +93,9 @@ class handler(BaseHTTPRequestHandler):
                 if not fixture:
                     return self._send(404, {"detail": "Fixture was not found."})
 
+                if fixture["competition_id"] is None:
+                    return self._send(409, {"detail": "Fixture is not linked to a competition model."})
+
                 now = datetime.now(timezone.utc)
                 target_date = fixture["match_date"] or (
                     fixture["kickoff_at"].date() if fixture["kickoff_at"] else None
