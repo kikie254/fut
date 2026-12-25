@@ -49,3 +49,23 @@ Repository: https://github.com/statsbomb/open-data
 - Unknown values remain null, never zero.
 - Do not train on future information or infer a kickoff time from a date-only record.
 - Do not redistribute raw provider payloads unless provider terms explicitly permit it.
+
+
+### 4. Additional open-source research feeds
+
+- **StatsBomb Open Data:** selected competitions/seasons with match, event, lineup
+  and shot-level data, including shot xG. It is not a universal live feed and
+  must be used with StatsBomb attribution and logo requirements when publishing
+  derived research. Source: https://github.com/hudl/open-data
+- **OpenFootball historical seasons:** the CC0 football.json repository contains
+  many historical league datasets beyond the eight current-season files currently
+  whitelisted by FUT. Current importer support remains restricted to its explicit
+  allowlist; do not assume every historical dataset is already imported.
+  Source: https://github.com/openfootball/football.json
+- **OpenLigaDB:** free community results/fixture API, strongest for German
+  competitions. It is a candidate secondary results connector, not yet integrated
+  or relied upon for current forecasts. Source: https://api.openligadb.de
+
+No source above provides a complete, reliable, free, global live feed of fixtures,
+xG, injuries, confirmed lineups and bookmaker odds. FUT must show provider coverage
+and freshness per competition rather than imply worldwide completeness.
