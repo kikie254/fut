@@ -98,3 +98,13 @@
 .competition-performance-list .performance-row{font-size:10px}
 .competition-performance-list .performance-row strong{font-size:9px}
 @media(max-width:700px){.live-performance-card .performance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.competition-performance-list .performance-row{align-items:flex-start;flex-direction:column;gap:4px}}
+
+
+/* Daily fixture calendar */
+.fixture-date-controls{display:flex;align-items:end;gap:9px;flex-wrap:wrap;margin:18px 0 12px;padding:13px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.015)}
+.fixture-date-picker,.fixture-filter-controls label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font:9px 'DM Mono',monospace;letter-spacing:.07em}
+.fixture-date-picker input,.fixture-filter-controls select{min-height:40px;padding:0 11px;border:1px solid #344a3d;border-radius:6px;background:#101e17;color:var(--text);font:11px 'DM Mono',monospace;color-scheme:dark}
+.fixture-filter-controls{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 17px}
+.fixture-filter-controls label{min-width:190px;flex:1}
+.fixture-result{display:block;margin-top:7px;color:var(--green);font:700 16px Manrope,sans-serif}
+@media(max-width:700px){.fixture-date-controls{display:grid;grid-template-columns:1fr 1fr;align-items:stretch}.fixture-date-picker{grid-column:1/-1;grid-row:1}.fixture-date-picker input{width:100%}.fixture-date-controls button{width:100%;min-height:40px}.fixture-filter-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fixture-filter-controls label{min-width:0}.fixture-filter-controls select{width:100%;font-size:10px}}
