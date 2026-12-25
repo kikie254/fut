@@ -100,6 +100,67 @@ def predict_score_matrix(
         markets[f"away_over_{suffix}_goals"] = away_over
         markets[f"away_under_{suffix}_goals"] = 1.0 - away_over
 
+    total_goals = [
+        (h + a, probability)
+        for h, row in enumerate(matrix)
+        for a, probability in enumerate(row)
+    ]
+    for exact in range(6):
+        markets[f"exact_goals_{exact}"] = sum(
+            probability for goals, probability in total_goals if goals == exact
+        )
+    markets["exact_goals_6_plus"] = sum(
+        probability for goals, probability in total_goals if goals >= 6
+    )
+    markets["goals_0_1"] = sum(
+        probability for goals, probability in total_goals if goals <= 1
+    )
+    markets["goals_2_3"] = sum(
+        probability for goals, probability in total_goals if 2 <= goals <= 3
+    )
+    markets["goals_4_plus"] = sum(
+        probability for goals, probability in total_goals if goals >= 4
+    )
+
+    margin_probabilities = {
+        "home_win_by_1": 0.0,
+        "home_win_by_2": 0.0,
+        "home_win_by_3_plus": 0.0,
+        "draw": draw,
+        "away_win_by_1": 0.0,
+        "away_win_by_2": 0.0,
+        "away_win_by_3_plus": 0.0,
+    }
+    for h, row in enumerate(matrix):
+        for a, probability in enumerate(row):
+            difference = h - a
+            if difference == 1:
+                margin_probabilities["home_win_by_1"] += probability
+            elif difference == 2:
+                margin_probabilities["home_win_by_2"] += probability
+            elif difference >= 3:
+                margin_probabilities["home_win_by_3_plus"] += probability
+            elif difference == -1:
+                margin_probabilities["away_win_by_1"] += probability
+            elif difference == -2:
+                margin_probabilities["away_win_by_2"] += probability
+            elif difference <= -3:
+                margin_probabilities["away_win_by_3_plus"] += probability
+    markets.update(margin_probabilities)
+
+    for handicap in (-2.5, -1.5, -0.5, 0.5, 1.5, 2.5):
+        sign = "m" if handicap < 0 else "p"
+        token = f"{sign}{str(abs(handicap)).replace('.', '_')}"
+        opposite = f"{'p' if sign == 'm' else 'm'}{str(abs(handicap)).replace('.', '_')}"
+        home_cover = sum(
+            probability
+            for h, row in enumerate(matrix)
+            for a, probability in enumerate(row)
+            if h - a + handicap > 0
+        )
+        markets[f"asian_home_{token}"] = home_cover
+        markets[f"asian_away_{opposite}"] = 1.0 - home_cover
+
     markets["over_1_5"] = markets["over_1_5_goals"]
     markets["over_2_5"] = markets["over_2_5_goals"]
     markets["over_3_5"] = markets["over_3_5_goals"]
