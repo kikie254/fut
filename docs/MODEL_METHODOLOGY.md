@@ -110,3 +110,20 @@ remain untouched until model and calibration choices are frozen. Keep the
 current model as a benchmark; a challenger replaces it only if it improves
 proper scoring rules and calibration without material league-specific
 regressions.
+
+
+## Dixon–Coles challenger implementation
+
+A research-only Dixon–Coles module now applies the standard four low-score
+dependence corrections (0–0, 0–1, 1–0 and 1–1) to an independent-Poisson
+score grid. It fits the dependence parameter rho by maximum likelihood on a
+caller-supplied training window and evaluates the frozen parameter on a later,
+strictly chronological evaluation window against independent Poisson using
+1X2 log loss and Brier score.
+
+The caller must supply expected-goal features reconstructed as-of each match;
+this module does not reconstruct historical xG and must not be fed current
+team ratings for past fixtures. A minimum training sample is required. The
+challenger reports comparative metrics but cannot promote itself. Validation
+calibration, competition-level regression review, uncertainty analysis and a
+separate untouched final test are still required before any production switch.
