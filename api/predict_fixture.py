@@ -83,7 +83,7 @@ class handler(BaseHTTPRequestHandler):
                     """
                     SELECT f.id, f.competition_id, f.home_team_id, f.away_team_id,
                            f.kickoff_at, f.match_date, f.source_precision,
-                           f.source_updated_at, f.status,
+                           f.source_updated_at, f.updated_at AS last_synced_at, f.status,
                            c.name AS competition, c.provider_competition_id, c.season_label,
                            (SELECT max(ss.fetched_at) FROM source_snapshots ss
                             WHERE ss.provider = c.provider
@@ -146,7 +146,7 @@ class handler(BaseHTTPRequestHandler):
                 model = predict_score_matrix(features["home_xg"], features["away_xg"])
                 odds_maker = _build_odds_maker(model)
 
-                source_updated = fixture["source_fetched_at"] or fixture["source_updated_at"]
+                source_updated = fixture["last_synced_at"] or fixture["source_fetched_at"] or fixture["source_updated_at"]
                 source_fresh = bool(
                     source_updated is not None
                     and (now - source_updated).total_seconds() <= 72 * 60 * 60
