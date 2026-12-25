@@ -7,7 +7,7 @@ type CompetitionHealth = {
   competition_code: string;
   competition: string;
   season: string;
-  last_fetched_at: string | null;
+  last_successful_sync_at: string | null;
   age_hours: number | null;
   freshness: "fresh" | "delayed" | "stale" | "never_synced";
   fixtures: number;
@@ -122,7 +122,7 @@ export default function DataHealth() {
           </div>
 
           <p className="data-health-note">
-            {data.coverage.scope} Fresh means the last stored source snapshot is no older than 36 hours;
+            {data.coverage.scope} Fresh means the last successful fixture import is no older than 36 hours;
             delayed is 36–72 hours; stale is older than 72 hours. These timestamps reflect successful
             imports, not proof that the upstream provider has published every match.
           </p>
