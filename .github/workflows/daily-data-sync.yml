@@ -1,6 +1,9 @@
-name: FUT Manual Football Data Sync
+name: FUT Daily Football Data Sync
 
 on:
+  schedule:
+    # Daily at 07:15 Kenya time (04:15 UTC).
+    - cron: "15 4 * * *"
   workflow_dispatch:
 
 permissions:
