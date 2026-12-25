@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from fut.model.poisson import predict_score_matrix  # noqa: E402
+from fut.agent.pipeline import run_analysis_pipeline  # noqa: E402
 
 
 class handler(BaseHTTPRequestHandler):
@@ -34,12 +34,8 @@ class handler(BaseHTTPRequestHandler):
                 return self._send(422, {"detail": "Home and away teams must be different."})
             home_xg = float(payload.get("home_xg"))
             away_xg = float(payload.get("away_xg"))
-            output = predict_score_matrix(home_xg, away_xg)
-            output["teams"] = {"home": home, "away": away}
-            output["quality"] = {
-                "status": "INPUT-ONLY BASELINE",
-                "note": "No live fixture, team form, lineup, injury or odds data was loaded. These probabilities are conditional on the xG assumptions you supplied."
-            }
+            output = run_analysis_pipeline(home, away, home_xg, away_xg)
+            output["quality"]["note"] = "No verified match evidence was loaded. These probabilities are conditional on analyst-supplied xG assumptions and cannot be published as a live prediction."
             return self._send(200, output)
         except (ValueError, TypeError, json.JSONDecodeError):
             return self._send(422, {"detail": "Expected numeric xG inputs between 0 and 8."})
