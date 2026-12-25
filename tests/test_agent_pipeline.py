@@ -9,6 +9,9 @@ def test_pipeline_returns_auditable_agent_trace():
     assert result["quality"]["critic_status"] == "passed"
     assert len(result["agent_trace"]) == 4
     assert result["explanation"]
+    assert "draw_no_bet" in result["odds_maker"]["markets"]
+    assert result["odds_maker"]["correct_scores"]["selections"]["0-0"]["modelled_book_odds"] > 1
+    assert result["odds_maker"]["markets"]["1x2"]["overround"] == pytest.approx(0.05)
 
 
 def test_pipeline_rejects_same_team():
