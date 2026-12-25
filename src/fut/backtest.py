@@ -208,8 +208,8 @@ def run_chronological_backtest(matches: Iterable[dict[str, Any]]) -> dict[str, A
 
     return {
         "model_name": "rolling_form_elo_poisson",
-        "model_version": "0.1.0",
-        "method": "Same-day grouped chronological simulation; rolling home/away goal form, Elo strength and Poisson scoreline probabilities.",
+        "model_version": "0.2.0",
+        "method": "Same-day grouped chronological simulation; rolling home/away goal form, Elo strength, Poisson scoreline probabilities and validation-only temperature calibration.",
         "warmup_matches": sum(row["period"] == "warmup" for row in scored),
         "validation_and_test_matches": sum(row["period"] != "warmup" for row in scored),
         "sample_forecasts": [
