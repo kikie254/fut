@@ -7,6 +7,24 @@ from urllib.parse import parse_qs, urlparse
 from urllib.request import Request, urlopen
 
 
+def extract_full_time_score(match):
+    raw_score = match.get("score")
+    if isinstance(raw_score, dict):
+        score = raw_score.get("ft")
+    elif isinstance(raw_score, list):
+        # OpenFootball also encodes a final score directly as [home, away]
+        # when no half-time score is available.
+        score = raw_score
+    else:
+        score = None
+    if (
+        isinstance(score, list) and len(score) == 2
+        and all(type(value) is int and value >= 0 for value in score)
+    ):
+        return score
+    return None
+
+
 ALLOWED_LEAGUES = {
     "de.1.json": "Germany · Bundesliga",
     "en.1.json": "England · Premier League",
@@ -50,11 +68,8 @@ class handler(BaseHTTPRequestHandler):
             payload = json.loads(raw)
             matches = []
             for index, item in enumerate(payload.get("matches", [])):
-                score = (item.get("score") or {}).get("ft")
-                valid_score = (
-                    isinstance(score, list) and len(score) == 2
-                    and all(isinstance(value, int) and value >= 0 for value in score)
-                )
+                score = extract_full_time_score(item)
+                valid_score = score is not None
                 matches.append({
                     "id": f"{season}:{league}:{index}",
                     "date": item.get("date"),
