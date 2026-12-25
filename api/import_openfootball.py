@@ -217,7 +217,10 @@ class handler(BaseHTTPRequestHandler):
                 "retrieved_at": retrieved_at.isoformat(),
                 "note": "Source local times are stored separately without timezone conversion; no UTC kickoff is fabricated."
             })
-        except Exception:
+        except Exception as exc:
+            # Log the database error for operator diagnostics without ever logging
+            # DATABASE_URL, authorization headers, or source credentials.
+            print(f"FUT import database error: {type(exc).__name__}: {exc}")
             return self._send(500, {
                 "detail": "Database import failed. No connection details or source credentials were exposed."
             })
