@@ -127,7 +127,7 @@ export default function Home() {
           <div className="result-panel odds-panel">
             <div className="panel-label">FUT ODDS MAKER · MODELLED PRICES</div>
             <p className="fixture-intro">Illustrative decimal prices with a 5% target margin. Fair odds are before margin; offered prices are generated from this model, not fetched from bookmakers.</p>
-            {(["1x2", "btts", "total_2_5"] as const).map(groupKey => {
+            {(["1x2", "btts", "total_2_5_goals"] as const).map(groupKey => {
               const group = result.odds_maker.markets[groupKey];
               if (!group) return null;
               const labels: Record<string, string> = { home_win: "Home", draw: "Draw", away_win: "Away", btts_yes: "BTTS Yes", btts_no: "BTTS No", over_2_5_goals: "Over 2.5", under_2_5_goals: "Under 2.5" };
