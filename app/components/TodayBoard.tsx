@@ -180,7 +180,7 @@ export default function TodayBoard() {
         <div>
           <div className="section-kicker">FUT DAILY INTELLIGENCE · {TZ}</div>
           <h2>Today&apos;s matches <span>{todayInKenya()}</span></h2>
-          <p>Today&apos;s fixtures, model analysis and evidence-qualified top picks. Kick-off times are shown in East Africa Time.</p>
+          <p>Today&apos;s fixtures, model analysis and evidence-qualified top picks. Verified UTC kick-offs are converted to EAT; source-local times are labelled when their timezone is unknown. Current imported coverage is nine OpenFootball league datasets, not worldwide coverage.</p>
         </div>
         <button className="secondary-button" onClick={load} disabled={loading}>{loading ? "UPDATING…" : "REFRESH TODAY"}</button>
       </div>
