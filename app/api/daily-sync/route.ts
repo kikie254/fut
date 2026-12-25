@@ -85,7 +85,7 @@ export async function GET(request: Request) {
       );
       const requested = (process.env.FOOTBALL_DATA_COMPETITIONS || "PL,BL1,PD,SA,FL1")
         .split(",").map((item) => item.trim().toUpperCase()).filter(Boolean);
-      const selected = requested.filter((code) => available.has(code));
+      const selected = requested.filter((code) => available.has(code)).slice(0, 8);
       const optionalResults = await Promise.all(selected.map(async (competition) => {
         try {
           const response = await fetch(`${origin}/api/import_football_data`, {
