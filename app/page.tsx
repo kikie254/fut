@@ -177,7 +177,7 @@ export default function Home() {
         <div className="section-kicker">THE FUT STANDARD</div>
         <div className="principle-grid"><div><strong>Evidence over hype</strong><p>No invented injuries, form, odds or statistics.</p></div><div><strong>Every forecast counts</strong><p>Wins and losses belong in the same permanent record.</p></div><div><strong>Uncertainty is visible</strong><p>Probabilities are not guarantees. Weak evidence means abstain.</p></div></div>
       </section>
-      <footer><span>FUT INTELLIGENCE © 2026</span><span>RESEARCH BASELINE · NOT BETTING ADVICE</span></footer>
+      <footer><span>FUT INTELLIGENCE © 2026</span><span>Football data provided by the Football-Data.org API</span><span>RESEARCH BASELINE · NOT BETTING ADVICE</span></footer>
     </main>
   );
 }
