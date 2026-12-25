@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 type Metric = {
   sample_size: number;
   accuracy?: number;
+  accuracy_ci95?: [number, number];
   mean_log_loss?: number;
   mean_brier_score?: number;
 };
@@ -74,7 +75,7 @@ export default function PerformancePanel() {
             return <article className="performance-card" key={key}>
               <div className="panel-label">{label}</div>
               <div className="performance-accuracy">{percent(period?.model?.accuracy)}</div>
-              <div className="performance-sample">{period?.sample_size?.toLocaleString() || 0} settled matches</div>
+              <div className="performance-sample">{period?.sample_size?.toLocaleString() || 0} settled matches · 95% CI {percent(period?.model?.accuracy_ci95?.[0])}–{percent(period?.model?.accuracy_ci95?.[1])}</div>
               <div className="performance-row"><span>League baseline accuracy</span><strong>{percent(period?.league_frequency_baseline?.accuracy)}</strong></div>
               <div className="performance-row"><span>Model log loss</span><strong>{fixed(period?.model?.mean_log_loss)}</strong></div>
               <div className="performance-row"><span>Baseline log loss</span><strong>{fixed(period?.league_frequency_baseline?.mean_log_loss)}</strong></div>
