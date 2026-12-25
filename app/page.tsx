@@ -6,6 +6,7 @@ import FixtureExplorer from "./components/FixtureExplorer";
 import UpcomingBoard from "./components/UpcomingBoard";
 import TodayBoard from "./components/TodayBoard";
 import PerformancePanel from "./components/PerformancePanel";
+import DataHealth from "./components/DataHealth";
 
 type Prediction = {
   model: string;
@@ -92,6 +93,7 @@ export default function Home() {
       </section>
 
       <TodayBoard />
+      <DataHealth />
       <UpcomingBoard />
       <FixtureExplorer />
 
