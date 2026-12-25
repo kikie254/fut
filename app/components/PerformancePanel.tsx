@@ -23,6 +23,20 @@ type LiveModel = {
     mean_brier_score: number;
     ranked_probability_score: number;
   };
+  calibration_gap: number | null;
+  trend: {
+    status: "insufficient_history" | "degradation_watch" | "improvement_signal" | "no_material_change";
+    recent_sample_size: number;
+    previous_sample_size: number;
+    recent_log_loss?: number;
+    previous_log_loss?: number;
+    log_loss_delta?: number;
+    message: string;
+  };
+  competition_breakdown: {
+    competition: string;
+    metrics: Metric & { mean_brier_score: number; ranked_probability_score: number };
+  }[];
 };
 type Performance = {
   model_run_id: number | null;
@@ -34,6 +48,13 @@ type Performance = {
     invalid_settlement_rows_excluded: number;
     models: LiveModel[];
     notice: string;
+    intelligence_rules: {
+      minimum_competition_sample: number;
+      trend_block_size: number;
+      minimum_trend_block_sample: number;
+      degradation_threshold: string;
+      promotion_policy: string;
+    };
   };
   report: {
     warmup_matches: number;
@@ -112,9 +133,24 @@ export default function PerformancePanel() {
                 <div><span className="panel-label">BRIER SCORE</span><div className="performance-accuracy">{fixed(model.metrics.mean_brier_score)}</div><small>Lower is better</small></div>
                 <div><span className="panel-label">RANKED PROBABILITY SCORE</span><div className="performance-accuracy">{fixed(model.metrics.ranked_probability_score)}</div><small>Lower is better</small></div>
               </div>
+              <div className={`model-trend trend-${model.trend.status}`}>
+                <div className="performance-meta"><strong>MODEL DRIFT MONITOR</strong><span>{model.trend.status.replaceAll("_", " ").toUpperCase()}</span></div>
+                <p>{model.trend.message}</p>
+                {model.trend.status !== "insufficient_history" && <div className="performance-row"><span>Recent vs preceding log loss</span><strong>{fixed(model.trend.recent_log_loss)} vs {fixed(model.trend.previous_log_loss)}</strong></div>}
+              </div>
+              <div className="performance-meta"><strong>COMPETITION DIAGNOSTICS</strong><span>Calibration gap {model.calibration_gap === null ? "—" : percent(model.calibration_gap)}</span></div>
+              <div className="competition-performance-list">
+                {model.competition_breakdown.map(item => (
+                  <div className="performance-row" key={item.competition}>
+                    <span>{item.competition} · {item.metrics.sample_size.toLocaleString()} matches{item.metrics.sample_size < data.live_settled.intelligence_rules.minimum_competition_sample ? " · exploratory" : ""}</span>
+                    <strong>{percent(item.metrics.accuracy)} · LL {fixed(item.metrics.mean_log_loss)}</strong>
+                  </div>
+                ))}
+              </div>
             </article>
           ))}
           <p className="performance-disclaimer">{data.live_settled.notice}</p>
+          <p className="performance-disclaimer">{data.live_settled.intelligence_rules.promotion_policy}</p>
         </div>
       </div>}
     </section>
