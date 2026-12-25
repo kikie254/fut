@@ -102,7 +102,7 @@ export default function TodayBoard() {
     try {
       const response = await fetch("/api/upcoming", { cache: "no-store" });
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.message || "Today's fixtures could not be loaded.");
+      if (!response.ok) throw new Error(payload.message || "Today&apos;s fixtures could not be loaded.");
       const today = todayInKenya();
       const matches = (payload.data ?? []).filter((fixture: Fixture) => {
         const fixtureDay = fixture.kickoff_at ? kenyaDate(fixture.kickoff_at) : fixture.match_date;
@@ -131,7 +131,7 @@ export default function TodayBoard() {
         .map((fixture: Fixture) => ({ fixture, error: "Research only · exact kick-off time not supplied by source." }));
       setAnalyses([...results, ...excluded]);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Today's dashboard could not be loaded.");
+      setMessage(error instanceof Error ? error.message : "Today&apos;s dashboard could not be loaded.");
     } finally {
       setLoading(false);
     }
@@ -151,8 +151,8 @@ export default function TodayBoard() {
       <div className="today-header">
         <div>
           <div className="section-kicker">FUT DAILY INTELLIGENCE · {TZ}</div>
-          <h2>Today's matches <span>{todayInKenya()}</span></h2>
-          <p>Today's fixtures, model analysis and evidence-qualified top picks. Kick-off times are shown in East Africa Time.</p>
+          <h2>Today&apos;s matches <span>{todayInKenya()}</span></h2>
+          <p>Today&apos;s fixtures, model analysis and evidence-qualified top picks. Kick-off times are shown in East Africa Time.</p>
         </div>
         <button className="secondary-button" onClick={load} disabled={loading}>{loading ? "UPDATING…" : "REFRESH TODAY"}</button>
       </div>
@@ -163,7 +163,7 @@ export default function TodayBoard() {
         <div><span>LAST CHECKED · EAT</span><strong>{updatedAt || "—"}</strong></div>
       </div>
 
-      {loading && <p className="fixture-message">Loading today's fixtures and analysing eligible matches…</p>}
+      {loading && <p className="fixture-message">Loading today&apos;s fixtures and analysing eligible matches…</p>}
       {message && <p className="fixture-message" role="status">{message}</p>}
 
       {!loading && topPicks.length > 0 && (
