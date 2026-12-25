@@ -26,6 +26,7 @@ export default function FixtureExplorer() {
   const [message, setMessage] = useState("Connect the free football-data.org token to discover the competitions available to your account.");
   const [provider, setProvider] = useState("");
   const [openLeague, setOpenLeague] = useState("en.1.json");
+  const [openSeason, setOpenSeason] = useState("2026-27");
 
   async function loadCompetitions() {
     setBusy(true);
@@ -68,7 +69,7 @@ export default function FixtureExplorer() {
     setMessage("");
     setFixtures([]);
     try {
-      const response = await fetch(`/api/openfootball?season=2026-27&league=${encodeURIComponent(openLeague)}`);
+      const response = await fetch(`/api/openfootball?season=${openSeason}&league=${encodeURIComponent(openLeague)}`);
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message || payload.detail || "Open dataset retrieval failed.");
       setFixtures(payload.data || []);
@@ -88,7 +89,7 @@ export default function FixtureExplorer() {
         <span className="tag">FREE-TIER PROVIDER</span>
       </div>
       <p className="fixture-intro">Start with CC0 open fixture and result data without an API key. The optional football-data.org connector adds competition discovery where your free account has access. Neither source supplies xG or injury data.</p>
-      <div className="open-data-actions"><select aria-label="Open dataset league" value={openLeague} onChange={event => setOpenLeague(event.target.value)}><option value="en.1.json">England · Premier League</option><option value="en.2.json">England · Championship</option><option value="de.1.json">Germany · Bundesliga</option><option value="es.1.json">Spain · La Liga</option><option value="fr.1.json">France · Ligue 1</option><option value="it.1.json">Italy · Serie A</option><option value="nl.1.json">Netherlands · Eredivisie</option><option value="pt.1.json">Portugal · Primeira Liga</option></select><button className="primary-button" onClick={loadOpenDataset} disabled={busy}>LOAD FREE OPEN DATA ↗</button></div>
+      <div className="open-data-actions"><select aria-label="Open dataset league" value={openLeague} onChange={event => { setOpenLeague(event.target.value); setOpenSeason(event.target.value === "br.1.json" ? "2026" : "2026-27"); }}><option value="en.1.json">England · Premier League</option><option value="en.2.json">England · Championship</option><option value="de.1.json">Germany · Bundesliga</option><option value="br.1.json">Brazil · Série A (2026)</option><option value="es.1.json">Spain · La Liga</option><option value="fr.1.json">France · Ligue 1</option><option value="it.1.json">Italy · Serie A</option><option value="nl.1.json">Netherlands · Eredivisie</option><option value="pt.1.json">Portugal · Primeira Liga</option></select><button className="primary-button" onClick={loadOpenDataset} disabled={busy}>LOAD FREE OPEN DATA ↗</button></div>
       <div className="fixture-actions">
         <button className="secondary-button" onClick={loadCompetitions} disabled={busy}>{busy ? "LOADING…" : "DISCOVER COMPETITIONS"}</button>
         <select aria-label="Competition" value={selected} onChange={event => setSelected(event.target.value)} disabled={!competitions.length || busy}>
