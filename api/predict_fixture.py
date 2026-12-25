@@ -1,12 +1,16 @@
 import hashlib
 import json
 import os
+import sys
+from pathlib import Path
 from datetime import date, datetime, timezone
 from http.server import BaseHTTPRequestHandler
 
 import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from fut.fixture_forecast import estimate_fixture_expected_goals
 from fut.model.odds import build_pricing_groups, price_probability_markets
