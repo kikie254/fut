@@ -1,0 +1,78 @@
+name: FUT Daily Football Data Sync
+
+on:
+  schedule:
+    # OpenFootball data is refreshed upstream periodically; run once daily.
+    - cron: "15 4 * * *"
+  workflow_dispatch:
+    inputs:
+      season:
+        description: "Season label (leave blank to detect the current European season)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fut-openfootball-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Determine season
+        id: season
+        env:
+          REQUESTED_SEASON: ${{ inputs.season }}
+        run: |
+          if [ -n "$REQUESTED_SEASON" ]; then
+            SEASON="$REQUESTED_SEASON"
+          else
+            YEAR=$(date -u +%Y)
+            MONTH=$(date -u +%m)
+            if [ "$MONTH" -ge 7 ]; then
+              NEXT=$((YEAR + 1))
+              SEASON="${YEAR}-${NEXT:2:2}"
+            else
+              PREVIOUS=$((YEAR - 1))
+              SEASON="${PREVIOUS}-${YEAR:2:2}"
+            fi
+          fi
+          echo "season=$SEASON" >> "$GITHUB_OUTPUT"
+          echo "Syncing season $SEASON"
+
+      - name: Import all supported OpenFootball competitions
+        env:
+          FUT_BASE_URL: https://fut-ckibxk-2626.vercel.app
+          FUT_ADMIN_SECRET: ${{ secrets.FUT_ADMIN_SECRET }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          SEASON: ${{ steps.season.outputs.season }}
+        run: |
+          set -euo pipefail
+          if [ -z "$FUT_ADMIN_SECRET" ]; then
+            echo "::error::Add FUT_ADMIN_SECRET to GitHub Actions repository secrets."
+            exit 1
+          fi
+
+          LEAGUES=(en.1.json en.2.json de.1.json es.1.json fr.1.json it.1.json nl.1.json pt.1.json)
+          for league in "${LEAGUES[@]}"; do
+            echo "Importing $league ($SEASON)"
+            if [ -n "$VERCEL_AUTOMATION_BYPASS_SECRET" ]; then
+              curl --fail-with-body --silent --show-error --retry 2 --retry-delay 5 \
+                -H "Authorization: Bearer $FUT_ADMIN_SECRET" \
+                -H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET" \
+                -H "Content-Type: application/json" \
+                --data "{\"season\":\"$SEASON\",\"league\":\"$league\"}" \
+                "$FUT_BASE_URL/api/import_openfootball"
+            else
+              curl --fail-with-body --silent --show-error --retry 2 --retry-delay 5 \
+                -H "Authorization: Bearer $FUT_ADMIN_SECRET" \
+                -H "Content-Type: application/json" \
+                --data "{\"season\":\"$SEASON\",\"league\":\"$league\"}" \
+                "$FUT_BASE_URL/api/import_openfootball"
+            fi
+            echo
+          done
