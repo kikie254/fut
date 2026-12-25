@@ -57,7 +57,7 @@ def run_chronological_backtest(matches: Iterable[dict[str, Any]]) -> dict[str, A
     """
     rows = [row for row in matches if row.get("home_score") is not None and row.get("away_score") is not None]
     rows.sort(key=lambda row: (
-        str(row["match_date"]), str(row.get("competition_id", "")), str(row.get("fixture_id", ""))
+        str(row["match_date"]), str(row.get("competition_key", row.get("competition_id", ""))), str(row.get("fixture_id", ""))
     ))
     if not rows:
         raise ValueError("No completed fixtures were supplied.")
