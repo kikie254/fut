@@ -83,3 +83,18 @@
 .data-health-status.stale b,.data-health-status.never_synced b{color:var(--danger)}
 .data-health-note,.data-health-state{font-size:11px;color:var(--muted);line-height:1.7;margin:14px 0 0}
 @media(max-width:700px){.data-health{padding:19px 15px}.data-health .section-heading{flex-direction:row;align-items:center}.data-health .section-heading h2{font-size:18px}.data-health-summary{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px}.data-health-meta{flex-direction:column}.data-health-row{grid-template-columns:1fr auto;gap:8px}.data-health-counts{grid-column:1;flex-direction:row;flex-wrap:wrap;gap:9px}.data-health-status{grid-column:2;grid-row:1/3}.data-health-name strong{font-size:11px}}
+
+
+/* Model intelligence diagnostics */
+.live-performance{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.live-performance-card{margin-top:13px;padding:16px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.015)}
+.live-performance-card .performance-grid{margin:13px 0;grid-template-columns:repeat(4,minmax(0,1fr))}
+.live-performance-card .performance-grid small{display:block;color:var(--muted);font-size:9px;line-height:1.5;margin-top:4px}
+.model-trend{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.02)}
+.model-trend p{margin:7px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
+.model-trend.trend-degradation_watch{border-color:#805d35;background:rgba(128,93,53,.09)}
+.model-trend.trend-improvement_signal{border-color:#365f49;background:rgba(54,95,73,.09)}
+.competition-performance-list{margin-top:7px}
+.competition-performance-list .performance-row{font-size:10px}
+.competition-performance-list .performance-row strong{font-size:9px}
+@media(max-width:700px){.live-performance-card .performance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.competition-performance-list .performance-row{align-items:flex-start;flex-direction:column;gap:4px}}
