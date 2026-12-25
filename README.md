@@ -129,3 +129,26 @@ provider is connected.
 Do not use these prices for staking decisions. The research-only warning remains
 in force until fixture-linked inputs, calibration, odds-history validation and
 out-of-sample release gates have passed.
+
+
+## Database-driven upcoming match pricing
+
+The home dashboard includes an upcoming-fixture board backed by PostgreSQL.
+Selecting **Price Match** estimates expected goals from the competition's prior
+results, home/away scoring form and Elo ratings, then returns coherent 1X2,
+draw-no-bet, BTTS, totals, team totals and correct-score prices.
+
+The forecast service excludes all results on the target calendar date to prevent
+same-day leakage. It publishes to the immutable forecast ledger only when the
+fixture has a verified UTC kickoff, a recent successful data sync, at least 30
+prior competition matches, at least five relevant venue matches for each team,
+and acceptable score-grid truncation. Otherwise it labels the output
+**RESEARCH ONLY** and does not write a published forecast.
+
+Endpoints:
+- `GET /api/upcoming` — upcoming database fixtures.
+- `POST /api/predict_fixture` — price one stored fixture using prior-only data.
+
+The current expected-goal estimator uses historical goals, not a live proprietary
+xG feed. Confirmed lineups, injuries, weather and live bookmaker odds remain
+unavailable in the free source stack.
