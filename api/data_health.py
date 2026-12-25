@@ -33,21 +33,13 @@ class handler(BaseHTTPRequestHandler):
                         c.provider_competition_id AS competition_code,
                         c.name AS competition,
                         c.season_label AS season,
-                        ss.last_fetched_at,
+                        MAX(f.source_updated_at) AS last_synced_at,
                         COUNT(f.id)::int AS fixtures,
                         COUNT(f.id) FILTER (WHERE f.status = 'FINISHED')::int AS finished_results,
                         COUNT(f.id) FILTER (
                             WHERE f.status IN ('SCHEDULED', 'TIMED', 'NOT_STARTED')
                         )::int AS scheduled_fixtures
                     FROM competitions c
-                    LEFT JOIN (
-                        SELECT provider, provider_record_id, MAX(fetched_at) AS last_fetched_at
-                        FROM source_snapshots
-                        WHERE resource_type = 'competition_dataset'
-                        GROUP BY provider, provider_record_id
-                    ) ss
-                      ON ss.provider = c.provider
-                     AND ss.provider_record_id = c.season_label || '/' || c.provider_competition_id
                     LEFT JOIN fixtures f ON f.competition_id = c.id
                     WHERE c.provider = 'openfootball'
                       AND c.season_label IN (
@@ -59,7 +51,7 @@ class handler(BaseHTTPRequestHandler):
                         END,
                         EXTRACT(YEAR FROM (now() AT TIME ZONE 'UTC'))::int::text
                       )
-                    GROUP BY c.provider, c.provider_competition_id, c.name, c.season_label, ss.last_fetched_at
+                    GROUP BY c.provider, c.provider_competition_id, c.name, c.season_label
                     ORDER BY c.name
                     """
                 ).fetchall()
