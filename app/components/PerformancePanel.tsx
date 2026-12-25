@@ -16,11 +16,25 @@ type Period = {
   log_loss_improvement: number;
   brier_improvement: number;
 };
-type Performance = {
-  model_run_id: number;
+type LiveModel = {
   model_name: string;
   model_version: string;
-  created_at: string;
+  metrics: Metric & {
+    mean_brier_score: number;
+    ranked_probability_score: number;
+  };
+};
+type Performance = {
+  model_run_id: number | null;
+  model_name: string;
+  model_version: string | null;
+  created_at: string | null;
+  live_settled: {
+    settled_forecasts: number;
+    invalid_settlement_rows_excluded: number;
+    models: LiveModel[];
+    notice: string;
+  };
   report: {
     warmup_matches: number;
     validation_and_test_matches: number;
@@ -64,7 +78,7 @@ export default function PerformancePanel() {
       {loading && <p className="performance-state">Loading verified backtest records…</p>}
       {!loading && error && <p className="performance-state">{error}</p>}
       {data && <div>
-        <div className="performance-meta"><span>{data.model_name} · v{data.model_version}</span><span>Run #{data.model_run_id}</span></div>
+        <div className="performance-meta"><span>{data.model_name}{data.model_version ? ` · v${data.model_version}` : ""}</span><span>{data.model_run_id ? `Backtest run #${data.model_run_id}` : "Live results only"}</span></div>
         <div className="performance-grid">
           {[
             ["validation_2024_25", "VALIDATION · 2024/25"],
@@ -85,6 +99,23 @@ export default function PerformancePanel() {
         </div>
         <p className="performance-disclaimer">Accuracy is the top-probability 1X2 outcome rate. Lower log loss and Brier scores are better. These are historical results against a simple league-frequency baseline, not bookmaker odds. They do not guarantee future accuracy.</p>
         <ul className="performance-limitations">{data.report.limitations.slice(0, 3).map(item => <li key={item}>{item}</li>)}</ul>
+        <div className="live-performance">
+          <div className="panel-label">LIVE SETTLED FORECASTS · ACTUAL MATCH RESULTS</div>
+          <p className="performance-sample">{data.live_settled.settled_forecasts.toLocaleString()} settled published forecasts · {data.live_settled.invalid_settlement_rows_excluded} invalid rows excluded</p>
+          {data.live_settled.models.length === 0 && <p className="performance-state">No published forecasts have been settled yet. Live performance will appear after finished match results are imported and the settlement process runs.</p>}
+          {data.live_settled.models.map(model => (
+            <article className="live-performance-card" key={`${model.model_name}-${model.model_version}`}>
+              <div className="performance-meta"><strong>{model.model_name} · v{model.model_version}</strong><span>{model.metrics.sample_size.toLocaleString()} settled</span></div>
+              <div className="performance-grid">
+                <div><span className="panel-label">1X2 ACCURACY</span><div className="performance-accuracy">{percent(model.metrics.accuracy)}</div><small>95% CI {percent(model.metrics.accuracy_ci95?.[0])}–{percent(model.metrics.accuracy_ci95?.[1])}</small></div>
+                <div><span className="panel-label">LOG LOSS</span><div className="performance-accuracy">{fixed(model.metrics.mean_log_loss)}</div><small>Lower is better</small></div>
+                <div><span className="panel-label">BRIER SCORE</span><div className="performance-accuracy">{fixed(model.metrics.mean_brier_score)}</div><small>Lower is better</small></div>
+                <div><span className="panel-label">RANKED PROBABILITY SCORE</span><div className="performance-accuracy">{fixed(model.metrics.ranked_probability_score)}</div><small>Lower is better</small></div>
+              </div>
+            </article>
+          ))}
+          <p className="performance-disclaimer">{data.live_settled.notice}</p>
+        </div>
       </div>}
     </section>
   );
