@@ -2,6 +2,19 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const LEAGUES = [
+  { code: "en.1.json", seasonType: "european" },
+  { code: "en.2.json", seasonType: "european" },
+  { code: "de.1.json", seasonType: "european" },
+  { code: "es.1.json", seasonType: "european" },
+  { code: "fr.1.json", seasonType: "european" },
+  { code: "it.1.json", seasonType: "european" },
+  { code: "nl.1.json", seasonType: "european" },
+  { code: "pt.1.json", seasonType: "european" },
+  { code: "br.1.json", seasonType: "calendar" },
+] as const;xport const runtime = "nodejs";
+export const maxDuration = 60;
+
+const LEAGUES = [
   "en.1.json",
   "en.2.json",
   "de.1.json",
@@ -33,9 +46,10 @@ export async function GET(request: Request) {
 
   const origin = new URL(request.url).origin;
   const bypassSecret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
-  const season = currentEuropeanSeason();
+  const now = new Date();
   const results = await Promise.all(
-    LEAGUES.map(async (league) => {
+    LEAGUES.map(async ({ code: league, seasonType }) => {
+      const season = seasonType === "calendar" ? String(now.getUTCFullYear()) : currentEuropeanSeason(now);
       try {
         const headers: Record<string, string> = {
           Authorization: `Bearer ${adminSecret}`,
@@ -67,7 +81,7 @@ export async function GET(request: Request) {
   return Response.json(
     {
       status: failed.length === 0 ? "success" : "partial_failure",
-      season,
+      seasons: { european: currentEuropeanSeason(now), calendar: String(now.getUTCFullYear()) },
       started_at: new Date().toISOString(),
       competitions_attempted: results.length,
       competitions_succeeded: results.length - failed.length,
