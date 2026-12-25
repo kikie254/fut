@@ -181,6 +181,10 @@ def run_chronological_backtest(matches: Iterable[dict[str, Any]]) -> dict[str, A
         "method": "Same-day grouped chronological simulation; rolling home/away goal form, Elo strength and Poisson scoreline probabilities.",
         "warmup_matches": sum(row["period"] == "warmup" for row in scored),
         "validation_and_test_matches": sum(row["period"] != "warmup" for row in scored),
+        "sample_forecasts": [
+            {"fixture_id": row["fixture_id"], "match_date": row["match_date"], "model_probs": row["model_probs"]}
+            for row in scored[:5]
+        ],
         "metrics": metrics,
         "limitations": [
             "Historical source contains results and fixtures, not xG, confirmed lineups, injuries or odds.",
