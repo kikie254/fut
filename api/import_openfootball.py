@@ -32,6 +32,7 @@ def extract_full_time_score(match):
 
 
 ALLOWED_LEAGUES = {
+    "br.1.json": "Brazil · Série A",
     "de.1.json": "Germany · Bundesliga",
     "en.1.json": "England · Premier League",
     "en.2.json": "England · Championship",
