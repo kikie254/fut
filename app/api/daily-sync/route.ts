@@ -73,6 +73,6 @@ export async function GET(request: Request) {
       competitions_succeeded: results.length - failed.length,
       results,
     },
-    { status: failed.length === 0 ? 200 : 207 },
+    { status: failed.length === 0 ? 200 : 500 },
   );
 }
