@@ -79,7 +79,7 @@ class handler(BaseHTTPRequestHandler):
 
         try:
             raw, payload = provider_get(
-                "/competitions/" + competition_code + "/matches", token
+                "/competitions/" + competition_code + "/matches?status=SCHEDULED", token
             )
         except HTTPError as exc:
             return self._send(502, {
