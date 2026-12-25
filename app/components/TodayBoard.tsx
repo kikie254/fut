@@ -73,8 +73,15 @@ function pct(value: number) {
 }
 
 function modelPrice(forecast: Forecast, key: string) {
+  const aliases: Record<string, string> = {
+    over_1_5: "over_1_5_goals",
+    over_2_5: "over_2_5_goals",
+    over_3_5: "over_3_5_goals",
+    under_2_5: "under_2_5_goals",
+  };
+  const selectionKey = aliases[key] ?? key;
   for (const group of Object.values(forecast.odds_maker.markets)) {
-    const selection = group.selections[key];
+    const selection = group.selections[selectionKey];
     if (selection) return selection;
   }
   return null;
