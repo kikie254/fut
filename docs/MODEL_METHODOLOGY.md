@@ -2,7 +2,7 @@
 
 ## Model stack
 1. **Baselines:** league home/draw/away frequencies, market-implied probabilities after margin removal, and Elo-to-outcome baseline.
-2. **Goal model:** time-decayed Dixon–Coles / bivariate Poisson estimates of home and away goals, with regularization and league/team priors.
+2. **Current goal model:** independent-Poisson scoreline distribution using rolling venue-specific goals, competition priors and Elo. Dixon–Coles / bivariate Poisson remains a challenger, not an implemented production feature.
 3. **Strength model:** dynamic Elo with home advantage, opponent strength and uncertainty for newly promoted or low-sample teams.
 4. **Optional ML challenger:** gradient-boosted trees using only validated pre-match features. It is a challenger, not automatically superior.
 5. **Ensemble:** combine only after chronological out-of-sample evidence. Calibrate each market using validation-only data (e.g. isotonic or temperature scaling where appropriate).
@@ -62,14 +62,18 @@ value measurement before value flags or automated recommendations are enabled.
 The database-backed upcoming board estimates expected goals from completed matches
 in the same competition, using venue-specific rolling goal rates, league scoring
 priors and Elo strength. It excludes every result on the target calendar date and
-all later results. The default release gate requires at least 30 prior competition
+all later results. The default pre-match publication gate requires at least 30 prior competition
 matches, at least five home-venue matches for the home team, five away-venue
 matches for the away team, a source sync within 72 hours, a verified UTC kickoff
 timestamp and score-grid truncation no greater than 1%.
 
-Fixtures failing any gate may still return a clearly labelled research-only
-estimate, but they are not inserted into the immutable forecast ledger. Date-only
-fixtures are never assigned a fabricated kickoff time.
+Same-day fixtures from date-only open datasets may receive a clearly labelled
+PREVIEW_ONLY estimate when the history and freshness gates pass. These previews
+are not asserted to be pre-kickoff, are never inserted into the immutable
+pre-match forecast ledger, and must warn that a match may already have started.
+No local source time is converted to UTC unless its timezone is verified. Past
+date-only fixtures are not forecast. Other fixtures failing a release gate remain
+research-only and are not inserted into the ledger.
 
 
 ## Implemented evaluation diagnostics
