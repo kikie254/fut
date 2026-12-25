@@ -30,8 +30,13 @@ def test_backtest_returns_metrics_for_validation_period():
 def test_same_day_results_do_not_leak_between_predictions():
     first = _match("2024-07-01", "a", 1, 2, 5, 0)
     second = _match("2024-07-01", "b", 3, 4, 0, 4)
-    report = run_chronological_backtest([first, second])
-    assert report["validation_and_test_matches"] == 2
+    changed_second = _match("2024-07-01", "b", 3, 4, 0, 9)
+    original = run_chronological_backtest([first, second])
+    changed = run_chronological_backtest([first, changed_second])
+    assert original["validation_and_test_matches"] == 2
+    assert original["metrics"]["validation_2024_25"]["sample_size"] == 2
+    # The first fixture's forecast must not depend on another result from the same date.
+    assert original["metrics"]["validation_2024_25"]["model"] == changed["metrics"]["validation_2024_25"]["model"]
 
 
 def test_empty_history_is_rejected():
