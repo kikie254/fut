@@ -10,6 +10,26 @@ from psycopg.rows import dict_row
 EXPECTED_OPENFOOTBALL_FEEDS = 9
 
 
+def classify_freshness(age_hours):
+    """Classify the age of the latest successful fixture import."""
+    if age_hours is None:
+        return "never_synced"
+    if age_hours <= 36:
+        return "fresh"
+    if age_hours <= 72:
+        return "delayed"
+    return "stale"
+
+
+def classify_overall_status(competition_count, fresh_count):
+    """Return a conservative aggregate status for the monitored competitions."""
+    if competition_count == 0:
+        return "no_data"
+    if competition_count >= EXPECTED_OPENFOOTBALL_FEEDS and fresh_count == competition_count:
+        return "healthy"
+    return "degraded"
+
+
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):
         database_url = os.environ.get("DATABASE_URL")
@@ -64,12 +84,7 @@ class handler(BaseHTTPRequestHandler):
                     max(0.0, (checked_at - fetched).total_seconds() / 3600)
                     if fetched else None
                 )
-                freshness = (
-                    "never_synced" if age_hours is None
-                    else "fresh" if age_hours <= 36
-                    else "delayed" if age_hours <= 72
-                    else "stale"
-                )
+                freshness = classify_freshness(age_hours)
                 competitions.append({
                     "provider": row["provider"],
                     "competition_code": row["competition_code"],
@@ -86,11 +101,7 @@ class handler(BaseHTTPRequestHandler):
             fresh_count = sum(item["freshness"] == "fresh" for item in competitions)
             delayed_count = sum(item["freshness"] == "delayed" for item in competitions)
             stale_count = sum(item["freshness"] in ("stale", "never_synced") for item in competitions)
-            status = (
-                "healthy" if len(competitions) >= EXPECTED_OPENFOOTBALL_FEEDS
-                and fresh_count == len(competitions)
-                else "degraded" if competitions else "no_data"
-            )
+            status = classify_overall_status(len(competitions), fresh_count)
             return self._send(200, {
                 "status": status,
                 "checked_at": checked_at.isoformat(),
