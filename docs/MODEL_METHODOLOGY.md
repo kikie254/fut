@@ -23,7 +23,7 @@ Potential features: rolling goals and xG for/against, home/away splits, Elo, res
 - Record abstentions separately and disclose coverage so selective accuracy cannot mislead.
 
 ## Metrics
-- 1X2: multiclass log loss, multiclass Brier score, ranked probability score, top-class accuracy and calibration.
+- 1X2: multiclass log loss, multiclass Brier score, ranked probability score (away/draw/home ordering), top-class accuracy and reliability buckets.
 - Binary markets: log loss, Brier, ROC-AUC as a secondary ranking metric, reliability curve and precision/coverage.
 - Betting simulation (optional): ROI with realistic odds, bookmaker margin, limits, settlement rules and closing-line comparison. Report uncertainty and drawdown; never imply past returns guarantee future returns.
 - Use bootstrap confidence intervals grouped by matchday/season where suitable.
@@ -70,3 +70,31 @@ timestamp and score-grid truncation no greater than 1%.
 Fixtures failing any gate may still return a clearly labelled research-only
 estimate, but they are not inserted into the immutable forecast ledger. Date-only
 fixtures are never assigned a fabricated kickoff time.
+
+
+## Implemented evaluation diagnostics
+
+The shared `fut.evaluation.evaluate_1x2` implementation reports multiclass
+log loss, multiclass Brier score, top-class accuracy with a Wilson 95% interval,
+ranked probability score using away/draw/home ordering, and top-class-confidence
+calibration buckets. It rejects non-finite probabilities and distributions
+that do not sum to one. These metrics are also included in the existing
+chronological `run_chronological_backtest` report and its persisted model-run
+JSON. Calibration buckets are diagnostics, not a fitted calibration transform.
+
+The existing backtest forecasts every fixture on a calendar date before
+updating state with any result from that date. It compares the rolling-form
+Elo/Poisson model with a smoothed league-frequency baseline. It does not
+calculate betting ROI or closing-line value because a permitted, timestamped
+historical bookmaker-odds archive is not connected. Never infer profitability
+from log loss, Brier score or accuracy.
+
+## Model release discipline
+
+Do not label the current baseline a professional-grade bookmaker model yet.
+The next model candidate must be trained and compared on the same chronological
+splits, then calibrated on validation data only. The final test period must
+remain untouched until model and calibration choices are frozen. Keep the
+current model as a benchmark; a challenger replaces it only if it improves
+proper scoring rules and calibration without material league-specific
+regressions.
