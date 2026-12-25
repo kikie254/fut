@@ -200,7 +200,7 @@ export default function TodayBoard() {
       )}
 
       <div className="today-fixtures">
-        <div className="panel-label">ALL TODAY'S FIXTURES</div>
+        <div className="panel-label">ALL TODAY&apos;S FIXTURES</div>
         {fixtures.map((fixture) => {
           const analysis = analyses.find((item) => item.fixture.id === fixture.id);
           const forecast = analysis?.forecast;
