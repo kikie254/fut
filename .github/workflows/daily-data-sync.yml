@@ -35,3 +35,19 @@ jobs:
             -H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET" \
             "$FUT_BASE_URL/api/daily-sync"
           echo
+
+          # Settlement is attempted after each successful data refresh. Until the
+          # new API route is deployed, a 404 is reported as a warning, not a failed sync.
+          SETTLEMENT_STATUS=$(curl --silent --show-error --retry 1 --retry-delay 5 \
+            -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET" \
+            -o /tmp/fut-settlement-response.json \
+            -w "%{http_code}" \
+            "$FUT_BASE_URL/api/settle_forecasts" || true)
+          if [[ "$SETTLEMENT_STATUS" =~ ^2[0-9][0-9]$ ]]; then
+            cat /tmp/fut-settlement-response.json
+          else
+            echo "::warning::Forecast settlement endpoint returned HTTP ${SETTLEMENT_STATUS:-no response}. It will activate after the API is deployed."
+            cat /tmp/fut-settlement-response.json 2>/dev/null || true
+          fi
