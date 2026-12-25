@@ -148,6 +148,26 @@ class handler(BaseHTTPRequestHandler):
                             f"{season}|{league}|{match_date.isoformat()}|{home_name.casefold()}|{away_name.casefold()}".encode("utf-8")
                         ).hexdigest()[:24]
                         provider_fixture_id = f"{season}:{league}:{stable_key}"
+                        # Migrate rows created by the earlier index-based importer so the
+                        # first scheduled sync does not duplicate the existing history.
+                        cur.execute(
+                            """UPDATE fixtures
+                               SET provider_fixture_id = %s, updated_at = now()
+                               WHERE id = (
+                                 SELECT id FROM fixtures
+                                 WHERE provider = %s AND competition_id = %s
+                                   AND home_team_id = %s AND away_team_id = %s
+                                   AND match_date = %s AND provider_fixture_id <> %s
+                                 ORDER BY id LIMIT 1
+                               )
+                               AND NOT EXISTS (
+                                 SELECT 1 FROM fixtures
+                                 WHERE provider = %s AND provider_fixture_id = %s
+                               )""",
+                            (provider_fixture_id, "openfootball", competition_id,
+                             team_ids[0], team_ids[1], match_date, provider_fixture_id,
+                             "openfootball", provider_fixture_id)
+                        )
                         cur.execute(
                             """INSERT INTO fixtures
                                (provider, provider_fixture_id, competition_id, home_team_id,
