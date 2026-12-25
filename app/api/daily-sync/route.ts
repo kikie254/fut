@@ -11,18 +11,6 @@ const LEAGUES = [
   { code: "nl.1.json", seasonType: "european" },
   { code: "pt.1.json", seasonType: "european" },
   { code: "br.1.json", seasonType: "calendar" },
-] as const;xport const runtime = "nodejs";
-export const maxDuration = 60;
-
-const LEAGUES = [
-  "en.1.json",
-  "en.2.json",
-  "de.1.json",
-  "es.1.json",
-  "fr.1.json",
-  "it.1.json",
-  "nl.1.json",
-  "pt.1.json",
 ] as const;
 
 function currentEuropeanSeason(now = new Date()): string {
@@ -49,7 +37,9 @@ export async function GET(request: Request) {
   const now = new Date();
   const results = await Promise.all(
     LEAGUES.map(async ({ code: league, seasonType }) => {
-      const season = seasonType === "calendar" ? String(now.getUTCFullYear()) : currentEuropeanSeason(now);
+      const season = seasonType === "calendar"
+        ? String(now.getUTCFullYear())
+        : currentEuropeanSeason(now);
       try {
         const headers: Record<string, string> = {
           Authorization: `Bearer ${adminSecret}`,
@@ -66,10 +56,11 @@ export async function GET(request: Request) {
           signal: AbortSignal.timeout(45_000),
         });
         const body = await response.json().catch(() => ({ detail: "Importer returned invalid JSON." }));
-        return { league, http_status: response.status, ...body };
+        return { league, season, http_status: response.status, ...body };
       } catch (error) {
         return {
           league,
+          season,
           http_status: 0,
           detail: error instanceof Error ? error.message : "Unknown import error",
         };
@@ -81,8 +72,11 @@ export async function GET(request: Request) {
   return Response.json(
     {
       status: failed.length === 0 ? "success" : "partial_failure",
-      seasons: { european: currentEuropeanSeason(now), calendar: String(now.getUTCFullYear()) },
-      started_at: new Date().toISOString(),
+      seasons: {
+        european: currentEuropeanSeason(now),
+        calendar: String(now.getUTCFullYear()),
+      },
+      started_at: now.toISOString(),
       competitions_attempted: results.length,
       competitions_succeeded: results.length - failed.length,
       results,
