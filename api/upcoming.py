@@ -48,7 +48,7 @@ class handler(BaseHTTPRequestHandler):
                     WHERE f.status IN ('SCHEDULED', 'TIMED', 'NOT_STARTED')
                       AND (
                         (f.kickoff_at IS NOT NULL AND f.kickoff_at > now())
-                        OR (f.kickoff_at IS NULL AND f.match_date >= current_date)
+                        OR (f.kickoff_at IS NULL AND f.match_date >= (now() AT TIME ZONE 'Africa/Nairobi')::date)
                       )
                     ORDER BY COALESCE(f.kickoff_at, f.match_date::timestamp) ASC
                     LIMIT 100
