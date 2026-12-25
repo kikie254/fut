@@ -130,16 +130,19 @@ export default function TodayBoard() {
         return;
       }
 
-      const eligible = matches.filter((fixture: Fixture) => fixture.kickoff_at && fixture.source_precision === "timestamp").slice(0, 18);
+      const eligible = matches.filter((fixture: Fixture) => fixture.kickoff_at && fixture.source_precision === "timestamp");
+      const analysisBatch = eligible.slice(0, 18);
       const results: Analysed[] = [];
-      for (let index = 0; index < eligible.length; index += 3) {
-        const batch = await Promise.all(eligible.slice(index, index + 3).map(analyseOne));
+      for (let index = 0; index < analysisBatch.length; index += 3) {
+        const batch = await Promise.all(analysisBatch.slice(index, index + 3).map(analyseOne));
         results.push(...batch);
         setAnalyses([...results]);
       }
       const excluded = matches.filter((fixture: Fixture) => !fixture.kickoff_at || fixture.source_precision !== "timestamp")
         .map((fixture: Fixture) => ({ fixture, error: "Research only · exact kick-off time not supplied by source." }));
-      setAnalyses([...results, ...excluded]);
+      const deferred = eligible.slice(18)
+        .map((fixture: Fixture) => ({ fixture, error: "Not analysed in this refresh. FUT limits each refresh to 18 forecast calculations." }));
+      setAnalyses([...results, ...excluded, ...deferred]);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Today&apos;s dashboard could not be loaded.");
     } finally {
@@ -215,7 +218,7 @@ export default function TodayBoard() {
                 {analysis?.error && <small className="today-warning">{analysis.error}</small>}
                 {forecast && !forecast.quality.can_publish && <small className="today-warning">RESEARCH ONLY · {forecast.quality.limitations.join(" ")}</small>}
               </div>
-              <div className="today-status">{forecast?.quality.can_publish && pick ? `${pick.label} · ${pct(pick.probability)}` : forecast ? "RESEARCH ONLY" : analysis ? "TIME / DATA CHECK" : "ANALYSING…"}</div>
+              <div className="today-status">{forecast?.quality.can_publish && pick ? `${pick.label} · ${pct(pick.probability)}` : forecast ? "RESEARCH ONLY" : analysis?.error ? "CHECK REQUIRED" : "ANALYSING…"}</div>
               {forecast && (
                 <details className="today-analysis">
                   <summary>OPEN FULL MATCH ANALYSIS</summary>
