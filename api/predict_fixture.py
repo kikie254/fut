@@ -12,9 +12,9 @@ from psycopg.types.json import Jsonb
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from fut.fixture_forecast import estimate_fixture_expected_goals
-from fut.model.odds import build_pricing_groups, price_probability_markets
-from fut.model.poisson import predict_score_matrix
+from fut.fixture_forecast import estimate_fixture_expected_goals  # noqa: E402
+from fut.model.odds import build_pricing_groups, price_probability_markets  # noqa: E402
+from fut.model.poisson import predict_score_matrix  # noqa: E402
 
 
 def _build_odds_maker(output):
