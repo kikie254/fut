@@ -17,11 +17,18 @@ def test_1x2_metrics_are_computed():
     assert result["accuracy"] == 1
     assert result["mean_log_loss"] > 0
     assert result["mean_brier_score"] >= 0
+    assert result["ranked_probability_score"] >= 0
+    assert sum(bucket["count"] for bucket in result["calibration_by_top_class_confidence"]) == 2
 
 
 def test_invalid_probability_sum_is_rejected():
     with pytest.raises(ValueError):
         evaluate_1x2([[0.5, 0.5, 0.5]], [0])
+
+
+def test_non_finite_probabilities_are_rejected():
+    with pytest.raises(ValueError):
+        evaluate_1x2([[float("nan"), 0.3, 0.7]], [0])
 
 
 def test_outcome_out_of_range_is_rejected():
