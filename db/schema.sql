@@ -32,6 +32,8 @@ CREATE TABLE IF NOT EXISTS fixtures (
   away_team_id BIGINT NOT NULL REFERENCES teams(id),
   kickoff_at TIMESTAMPTZ,
   match_date DATE,
+  source_local_time TIME,
+  source_timezone TEXT,
   source_precision TEXT NOT NULL DEFAULT 'timestamp',
   status TEXT NOT NULL,
   home_score INTEGER,
@@ -42,6 +44,7 @@ CREATE TABLE IF NOT EXISTS fixtures (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CHECK (home_team_id <> away_team_id),
   CHECK (kickoff_at IS NOT NULL OR match_date IS NOT NULL),
+  CHECK (source_precision IN ('timestamp', 'local_time', 'date')),
   CHECK (home_score IS NULL OR home_score >= 0),
   CHECK (away_score IS NULL OR away_score >= 0),
   UNIQUE (provider, provider_fixture_id)
