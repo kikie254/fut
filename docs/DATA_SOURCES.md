@@ -21,7 +21,9 @@ Licence: CC0-1.0.
 - Free tier currently lists 12 competitions and 10 requests/minute.
 - Provides fixtures, results and league tables; scores/schedules may be delayed.
 - Coverage is limited to competitions returned by the user's free account, not all global football.
-- FUT supports competition discovery and scheduled fixtures through a server-side token.
+- FUT imports selected scheduled fixtures with verified UTC kickoff timestamps through a server-side token; the daily job stays within the free plan's 10 requests/minute limit.
+- The production Vercel environment currently has no `FOOTBALL_DATA_API_TOKEN` configured, so this optional feed is not active until the user adds one.
+- The application footer includes the provider's required attribution.
 
 Register: https://www.football-data.org/client/register
 Coverage: https://www.football-data.org/coverage
