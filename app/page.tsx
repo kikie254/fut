@@ -11,6 +11,7 @@ type Prediction = {
   markets: Record<string, number>;
   top_scores: { score: string; probability: number }[];
   warning: string;
+  odds_maker: { margin: number; notice: string; markets: Record<string, { overround: number; selections: Record<string, { probability: number; fair_decimal_odds: number | null; modelled_book_odds: number | null }> }> };
   quality: { status: string; note: string };
 };
 
@@ -122,6 +123,23 @@ export default function Home() {
               <div className="score-list">{result.top_scores.map((item, i) => <div className="score-row" key={item.score}><span className="score-rank">0{i + 1}</span><strong>{item.score}</strong><span>{pct(item.probability)}</span></div>)}</div>
               <div className="xg-summary"><div><span>HOME xG</span><strong>{result.expected_goals.home.toFixed(2)}</strong></div><div><span>AWAY xG</span><strong>{result.expected_goals.away.toFixed(2)}</strong></div></div>
             </div>
+          </div>
+          <div className="result-panel odds-panel">
+            <div className="panel-label">FUT ODDS MAKER · MODELLED PRICES</div>
+            <p className="fixture-intro">Illustrative decimal prices with a 5% target margin. Fair odds are before margin; offered prices are generated from this model, not fetched from bookmakers.</p>
+            {(["1x2", "btts", "total_2_5"] as const).map(groupKey => {
+              const group = result.odds_maker.markets[groupKey];
+              if (!group) return null;
+              const labels: Record<string, string> = { home_win: "Home", draw: "Draw", away_win: "Away", btts_yes: "BTTS Yes", btts_no: "BTTS No", over_2_5_goals: "Over 2.5", under_2_5_goals: "Under 2.5" };
+              return <div className="market-list" key={groupKey}>
+                <div className="panel-label">{groupKey === "1x2" ? "MATCH RESULT" : groupKey === "btts" ? "BOTH TEAMS TO SCORE" : "TOTAL GOALS 2.5"} · {(group.overround * 100).toFixed(1)}% OVERROUND</div>
+                {Object.entries(group.selections).map(([selection, price]) => <div className="market-row" key={selection}>
+                  <span>{labels[selection] || selection}</span><strong>{price.modelled_book_odds === null ? "—" : price.modelled_book_odds.toFixed(2)}</strong>
+                  <small>Fair {price.fair_decimal_odds === null ? "—" : price.fair_decimal_odds.toFixed(2)}</small>
+                </div>)}
+              </div>;
+            })}
+            <p className="model-warning">{result.odds_maker.notice}</p>
           </div>
           <p className="model-warning">{result.warning}</p>
         </section>}
