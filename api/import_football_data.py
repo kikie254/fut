@@ -16,6 +16,13 @@ from psycopg.types.json import Jsonb
 
 
 BASE_URL = "https://api.football-data.org/v4"
+COMPETITION_ALIASES = {
+    "PL": "Premier League",
+    "BL1": "Bundesliga",
+    "PD": "La Liga",
+    "SA": "Serie A",
+    "FL1": "Ligue 1",
+}
 
 
 def normalize_name(value):
@@ -151,14 +158,15 @@ class handler(BaseHTTPRequestHandler):
                         if status != "FINISHED":
                             home_score = away_score = None
 
-                        cache_key = (label, normalize_name(competition_name))
+                        comparison_name = COMPETITION_ALIASES.get(competition_code, competition_name)
+                        cache_key = (label, normalize_name(comparison_name))
                         if cache_key not in competition_cache:
                             cur.execute(
                                 "SELECT id, name FROM competitions WHERE season_label = %s",
                                 (label,),
                             )
                             comp_rows = cur.fetchall()
-                            normalized_comp = normalize_name(competition_name)
+                            normalized_comp = normalize_name(comparison_name)
                             comp_matches = [
                                 row for row in comp_rows
                                 if normalized_comp == normalize_name(row["name"])
