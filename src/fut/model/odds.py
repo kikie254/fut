@@ -132,3 +132,38 @@ def build_pricing_groups(markets: Mapping[str, float]) -> dict[str, list[str]]:
             if under in markets:
                 groups[f"away_total_{line}"] = [key, under]
     return groups
+
+
+def compare_model_to_bookmaker(
+    model_probabilities: Sequence[float],
+    bookmaker_decimal_odds: Sequence[float],
+    method: str = "power",
+) -> dict[str, Any]:
+    """Compare a model distribution with one complete bookmaker market.
+
+    Expected value is per one unit staked at the supplied quote, before limits,
+    commission, taxes or execution slippage. No staking recommendation is made.
+    """
+    model = _validated_probabilities(model_probabilities)
+    if len(model) != len(bookmaker_decimal_odds):
+        raise ValueError("Model probabilities and bookmaker selections must have equal lengths.")
+    market = remove_overround(bookmaker_decimal_odds, method=method)
+    selections = []
+    for index, quote in enumerate(bookmaker_decimal_odds):
+        odds = float(quote)
+        fair_probability = market["fair_probabilities"][index]
+        probability = model[index]
+        selections.append({
+            "model_probability": probability,
+            "market_fair_probability": fair_probability,
+            "probability_edge": probability - fair_probability,
+            "bookmaker_decimal_odds": odds,
+            "model_fair_decimal_odds": 1.0 / probability if probability > 0 else None,
+            "expected_value_per_unit": probability * odds - 1.0,
+        })
+    return {
+        "de_vig_method": method,
+        "market_overround": market["overround"],
+        "selections": selections,
+        "notice": "Analytical comparison only; not a bet recommendation or guarantee.",
+    }
