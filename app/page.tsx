@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
+import Link from "next/link";
 import FixtureExplorer from "./components/FixtureExplorer";
 
 type Prediction = {
@@ -66,7 +67,7 @@ export default function Home() {
   return (
     <main className="shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="FUT Intelligence home">
+        <Link className="brand" href="/" aria-label="FUT Intelligence home">
           <span className="brand-mark">F</span>
           <span>FUT<span className="brand-muted"> / INTELLIGENCE</span></span>
         </a>
