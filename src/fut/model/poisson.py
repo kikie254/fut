@@ -5,13 +5,13 @@ inputs must come from a validated, timestamped feature pipeline.
 """
 from __future__ import annotations
 
-from math import exp, factorial
+from math import exp, factorial, isfinite
 from typing import Any
 
 
 def _poisson_pmf(rate: float, goals: int) -> float:
-    if rate < 0:
-        raise ValueError("Expected-goal rates must be non-negative.")
+    if not isfinite(rate) or rate < 0:
+        raise ValueError("Expected-goal rates must be finite and non-negative.")
     return exp(-rate) * rate**goals / factorial(goals)
 
 
@@ -23,6 +23,8 @@ def predict_score_matrix(
     The independent-Poisson assumption is deliberately explicit. Dixon-Coles
     low-score dependence correction and parameter fitting are future milestones.
     """
+    if not (isfinite(home_xg) and isfinite(away_xg)):
+        raise ValueError("Expected-goal rates must be finite numbers.")
     if not (0 <= home_xg <= 8 and 0 <= away_xg <= 8):
         raise ValueError("Expected-goal rates must be between 0 and 8.")
     if not (4 <= max_goals <= 15):
