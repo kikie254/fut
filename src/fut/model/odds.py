@@ -115,6 +115,26 @@ def build_pricing_groups(markets: Mapping[str, float]) -> dict[str, list[str]]:
         "1x2": ["home_win", "draw", "away_win"],
         "btts": ["btts_yes", "btts_no"],
     }
+    if all(key in markets for key in ("goals_0_1", "goals_2_3", "goals_4_plus")):
+        groups["goal_bands"] = ["goals_0_1", "goals_2_3", "goals_4_plus"]
+    exact_goals = [f"exact_goals_{value}" for value in range(6)] + ["exact_goals_6_plus"]
+    if all(key in markets for key in exact_goals):
+        groups["exact_goals"] = exact_goals
+    win_margin = [
+        "home_win_by_1", "home_win_by_2", "home_win_by_3_plus", "draw",
+        "away_win_by_1", "away_win_by_2", "away_win_by_3_plus",
+    ]
+    if all(key in markets for key in win_margin):
+        groups["win_margin"] = win_margin
+    for token, opposite in (
+        ("m0_5", "p0_5"), ("m1_5", "p1_5"), ("m2_5", "p2_5"),
+        ("p0_5", "m0_5"), ("p1_5", "m1_5"), ("p2_5", "m2_5"),
+    ):
+        home_key = f"asian_home_{token}"
+        away_key = f"asian_away_{opposite}"
+        if home_key in markets and away_key in markets:
+            groups[f"asian_handicap_home_{token}"] = [home_key, away_key]
+
     for key in sorted(markets):
         if key.startswith("over_") and key.endswith("_goals"):
             line = key.removeprefix("over_")
