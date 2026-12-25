@@ -68,10 +68,73 @@ export async function GET(request: Request) {
     }),
   );
 
+  let optionalProvider: Record<string, unknown> = { status: "skipped_not_configured" };
+  if (process.env.FOOTBALL_DATA_API_TOKEN) {
+    try {
+      const headers: Record<string, string> = {};
+      if (bypassSecret) headers["x-vercel-protection-bypass"] = bypassSecret;
+      const discovery = await fetch(`${origin}/api/fixtures?mode=competitions`, {
+        headers,
+        cache: "no-store",
+        signal: AbortSignal.timeout(15_000),
+      });
+      const discovered = await discovery.json().catch(() => ({}));
+      if (!discovery.ok) throw new Error(discovered.message || "Competition discovery failed.");
+      const available = new Set<string>(
+        (discovered.data || []).map((item: { code?: string }) => item.code).filter(Boolean),
+      );
+      const requested = (process.env.FOOTBALL_DATA_COMPETITIONS || "PL,BL1,PD,SA,FL1")
+        .split(",").map((item) => item.trim().toUpperCase()).filter(Boolean);
+      const selected = requested.filter((code) => available.has(code));
+      const optionalResults = await Promise.all(selected.map(async (competition) => {
+        try {
+          const response = await fetch(`${origin}/api/import_football_data`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${adminSecret}`,
+              "Content-Type": "application/json",
+              ...(bypassSecret ? { "x-vercel-protection-bypass": bypassSecret } : {}),
+            },
+            body: JSON.stringify({ competition }),
+            cache: "no-store",
+            signal: AbortSignal.timeout(45_000),
+          });
+          const body = await response.json().catch(() => ({ detail: "Optional importer returned invalid JSON." }));
+          return { competition, http_status: response.status, ...body };
+        } catch (error) {
+          return {
+            competition,
+            http_status: 0,
+            detail: error instanceof Error ? error.message : "Unknown optional import error",
+          };
+        }
+      }));
+      optionalProvider = {
+        status: optionalResults.every((item) => item.http_status === 200) ? "success" : "partial_failure",
+        provider: "football-data.org",
+        requested_competitions: requested,
+        available_competitions: [...available],
+        attempted: optionalResults.length,
+        succeeded: optionalResults.filter((item) => item.http_status === 200).length,
+        results: optionalResults,
+      };
+    } catch (error) {
+      optionalProvider = {
+        status: "unavailable",
+        provider: "football-data.org",
+        detail: error instanceof Error ? error.message : "Optional provider discovery failed.",
+      };
+    }
+  }
+
   const failed = results.filter((item) => item.http_status !== 200);
+  const coreSucceeded = failed.length === 0;
   return Response.json(
     {
-      status: failed.length === 0 ? "success" : "partial_failure",
+      status: coreSucceeded
+        ? (optionalProvider.status === "partial_failure" || optionalProvider.status === "unavailable"
+          ? "success_with_optional_warnings" : "success")
+        : "partial_failure",
       seasons: {
         european: currentEuropeanSeason(now),
         calendar: String(now.getUTCFullYear()),
@@ -80,7 +143,8 @@ export async function GET(request: Request) {
       competitions_attempted: results.length,
       competitions_succeeded: results.length - failed.length,
       results,
+      optional_provider: optionalProvider,
     },
-    { status: failed.length === 0 ? 200 : 500 },
+    { status: coreSucceeded ? 200 : 500 },
   );
 }
