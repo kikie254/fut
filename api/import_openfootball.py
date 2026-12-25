@@ -144,7 +144,10 @@ class handler(BaseHTTPRequestHandler):
                             )
                             team_ids.append(cur.fetchone()[0])
 
-                        provider_fixture_id = f"{season}:{league}:{index}:{match_date.isoformat()}"
+                        stable_key = hashlib.sha256(
+                            f"{season}|{league}|{match_date.isoformat()}|{home_name.casefold()}|{away_name.casefold()}".encode("utf-8")
+                        ).hexdigest()[:24]
+                        provider_fixture_id = f"{season}:{league}:{stable_key}"
                         cur.execute(
                             """INSERT INTO fixtures
                                (provider, provider_fixture_id, competition_id, home_team_id,
