@@ -6,6 +6,7 @@ type UpcomingFixture = {
   id: number;
   kickoff_at: string | null;
   match_date: string | null;
+  source_local_time: string | null;
   source_precision: string;
   source_updated_at: string | null;
   status: string;
@@ -53,6 +54,7 @@ function fixtureDate(fixture: UpcomingFixture) {
       timeStyle: "short",
     });
   }
+  if (fixture.match_date && fixture.source_local_time) return fixture.match_date + " · " + fixture.source_local_time + " source-local time (timezone unverified)";
   return fixture.match_date ? fixture.match_date + " · kickoff time unverified" : "Date unavailable";
 }
 
