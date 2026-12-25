@@ -8,7 +8,7 @@ Provider choice is driven by league coverage, historical depth, timestamp qualit
 - Public-domain CC0-1.0 dataset.
 - Useful for historical and current-season fixtures/results across several national leagues.
 - Latest season datasets are refreshed daily by repository automation; upstream source data can still lag or be incomplete.
-- Current 2026/27 files integrated into FUT: England Premier League and Championship, Germany Bundesliga, Spain La Liga, France Ligue 1, Italy Serie A, Netherlands Eredivisie and Portugal Primeira Liga.
+- Current 2026/27 files integrated into FUT: England Premier League and Championship, Germany Bundesliga, Spain La Liga, France Ligue 1, Italy Serie A, Netherlands Eredivisie and Portugal Primeira Liga, plus Brazil Série A (calendar-year 2026 dataset).
 - Provides dates and scores, not xG, injuries, confirmed lineups or odds.
 - FUT stores date-only records as `match_date`; it never invents a kickoff time.
 - A protected importer stores normalized fixtures/results and a hashed source snapshot in PostgreSQL.
@@ -58,7 +58,7 @@ Repository: https://github.com/statsbomb/open-data
   must be used with StatsBomb attribution and logo requirements when publishing
   derived research. Source: https://github.com/hudl/open-data
 - **OpenFootball historical seasons:** the CC0 football.json repository contains
-  many historical league datasets beyond the eight current-season files currently
+  many historical league datasets beyond the nine current-season files currently
   whitelisted by FUT. Current importer support remains restricted to its explicit
   allowlist; do not assume every historical dataset is already imported.
   Source: https://github.com/openfootball/football.json
