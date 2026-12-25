@@ -30,7 +30,9 @@ CREATE TABLE IF NOT EXISTS fixtures (
   competition_id BIGINT REFERENCES competitions(id),
   home_team_id BIGINT NOT NULL REFERENCES teams(id),
   away_team_id BIGINT NOT NULL REFERENCES teams(id),
-  kickoff_at TIMESTAMPTZ NOT NULL,
+  kickoff_at TIMESTAMPTZ,
+  match_date DATE,
+  source_precision TEXT NOT NULL DEFAULT 'timestamp',
   status TEXT NOT NULL,
   home_score INTEGER,
   away_score INTEGER,
@@ -39,6 +41,7 @@ CREATE TABLE IF NOT EXISTS fixtures (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CHECK (home_team_id <> away_team_id),
+  CHECK (kickoff_at IS NOT NULL OR match_date IS NOT NULL),
   CHECK (home_score IS NULL OR home_score >= 0),
   CHECK (away_score IS NULL OR away_score >= 0),
   UNIQUE (provider, provider_fixture_id)
@@ -125,6 +128,7 @@ CREATE TABLE IF NOT EXISTS data_quality_events (
 );
 
 CREATE INDEX IF NOT EXISTS fixtures_kickoff_idx ON fixtures (kickoff_at);
+CREATE INDEX IF NOT EXISTS fixtures_match_date_idx ON fixtures (match_date);
 CREATE INDEX IF NOT EXISTS fixtures_competition_kickoff_idx ON fixtures (competition_id, kickoff_at);
 CREATE INDEX IF NOT EXISTS forecasts_fixture_asof_idx ON forecasts (fixture_id, as_of DESC);
 CREATE INDEX IF NOT EXISTS settlements_settled_at_idx ON forecast_settlements (settled_at);
