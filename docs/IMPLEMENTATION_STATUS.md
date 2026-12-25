@@ -15,7 +15,7 @@ Last verified: 2026-12-25 (daily production sync manually verified)
 - Neon PostgreSQL 17 provisioned in Frankfurt on the free plan.
 - Nine core tables: competitions, teams, fixtures, source snapshots, odds snapshots, forecasts, settlements, model runs and data-quality events.
 - Date-only and source-local-time fixture precision are stored separately; FUT does not invent UTC kickoff times.
-- Daily Vercel Cron runs at 04:15 UTC (07:15 Kenya time) through a protected `/api/daily-sync` endpoint. The manual GitHub Actions workflow invokes the same production endpoint.
+- GitHub Actions runs the protected `/api/daily-sync` endpoint daily at 04:15 UTC (07:15 Kenya time), and supports manual dispatch. It supplies both the CRON bearer token and Vercel Deployment Protection bypass header.
 - Production verification completed: all eight current-season competition imports returned HTTP 200; 17,669 fixtures remained deduplicated while finished results increased to 15,033 and source snapshots to 56.
 - OpenFootball CC0 data imported for six seasons (2021/22–2026/27) across eight competitions.
 - Verified database inventory after production sync: 17,669 fixtures, 15,033 finished results, 238 team records and 56 OpenFootball source snapshots. All eight supported 2026/27 competition datasets were successfully re-imported.
@@ -55,7 +55,7 @@ The model also improved log loss and Brier score versus the league-frequency bas
 
 ## Next engineering milestones
 
-1. Verify the first scheduled Vercel Cron execution, then add scheduled backtesting and model-refresh jobs.
+1. Verify the first scheduled GitHub Actions execution, then add scheduled backtesting and model-refresh jobs.
 2. Extend verified data coverage with the user's free football-data.org token.
 3. Add Dixon-Coles low-score dependence and fit parameters on training/validation windows only.
 4. Add probability calibration, confidence intervals by market and reliability diagrams.
