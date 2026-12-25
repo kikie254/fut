@@ -23,6 +23,7 @@ type Forecast = {
   quality: {
     status: string;
     can_publish: boolean;
+    can_preview: boolean;
     features: { history_matches: number; home_team_home_matches: number; away_team_away_matches: number };
     limitations: string[];
   };
@@ -80,7 +81,9 @@ function modelPrice(forecast: Forecast, key: string) {
 }
 
 async function analyseOne(fixture: Fixture): Promise<Analysed> {
-  if (!fixture.kickoff_at || fixture.source_precision !== "timestamp") {
+  const verifiedKickoff = Boolean(fixture.kickoff_at && fixture.source_precision === "timestamp");
+  const sameDayPreview = !fixture.kickoff_at && fixture.match_date === todayInKenya();
+  if (!verifiedKickoff && !sameDayPreview) {
     return { fixture, error: "Research only · verified kick-off timestamp unavailable." };
   }
   try {
@@ -130,7 +133,10 @@ export default function TodayBoard() {
         return;
       }
 
-      const eligible = matches.filter((fixture: Fixture) => fixture.kickoff_at && fixture.source_precision === "timestamp");
+      const eligible = matches.filter((fixture: Fixture) =>
+        (fixture.kickoff_at && fixture.source_precision === "timestamp")
+        || (!fixture.kickoff_at && fixture.match_date === today)
+      );
       const analysisBatch = eligible.slice(0, 18);
       const results: Analysed[] = [];
       for (let index = 0; index < analysisBatch.length; index += 3) {
@@ -138,8 +144,10 @@ export default function TodayBoard() {
         results.push(...batch);
         setAnalyses([...results]);
       }
-      const excluded = matches.filter((fixture: Fixture) => !fixture.kickoff_at || fixture.source_precision !== "timestamp")
-        .map((fixture: Fixture) => ({ fixture, error: "Research only · exact kick-off time not supplied by source." }));
+      const excluded = matches.filter((fixture: Fixture) =>
+        !(fixture.kickoff_at && fixture.source_precision === "timestamp")
+        && !(!fixture.kickoff_at && fixture.match_date === today)
+      ).map((fixture: Fixture) => ({ fixture, error: "Research only · exact kick-off time not supplied by source." }));
       const deferred = eligible.slice(18)
         .map((fixture: Fixture) => ({ fixture, error: "Not analysed in this refresh. FUT limits each refresh to 18 forecast calculations." }));
       setAnalyses([...results, ...excluded, ...deferred]);
@@ -153,7 +161,7 @@ export default function TodayBoard() {
   useEffect(() => { void load(); }, [load]);
 
   const topPicks = useMemo(() => analyses
-    .filter((item) => item.forecast?.quality.can_publish && item.forecast.quality.status === "PUBLISHED")
+    .filter((item) => item.forecast && (item.forecast.quality.can_publish || item.forecast.quality.can_preview))
     .map((item) => ({ ...item, pick: bestMarket(item.forecast!) }))
     .filter((item) => item.pick !== null)
     .sort((a, b) => (b.pick?.probability ?? 0) - (a.pick?.probability ?? 0))
@@ -181,11 +189,11 @@ export default function TodayBoard() {
 
       {!loading && topPicks.length > 0 && (
         <div className="top-picks">
-          <div className="panel-label">TOP PICKS · PUBLISHED FORECASTS ONLY</div>
+          <div className="panel-label">TOP PICKS · PUBLISHED FORECASTS &amp; LABELLED SAME-DAY PREVIEWS</div>
           <div className="top-pick-grid">
             {topPicks.map((item) => (
               <article className="top-pick-card" key={item.fixture.id}>
-                <span>{item.fixture.competition || "Competition"}</span>
+                <span>{item.fixture.competition || "Competition"} · {item.forecast?.quality.can_preview ? "PREVIEW ONLY" : "PUBLISHED FORECAST"}</span>
                 <strong>{item.fixture.home_team} <i>vs</i> {item.fixture.away_team}</strong>
                 <div className="pick-choice"><b>{item.pick?.label}</b><strong>{pct(item.pick?.probability ?? 0)}</strong></div>
                 <small>{kickoffLabel(item.fixture)} EAT · {item.forecast?.quality.features.history_matches} historical matches</small>
@@ -218,7 +226,7 @@ export default function TodayBoard() {
                 {analysis?.error && <small className="today-warning">{analysis.error}</small>}
                 {forecast && !forecast.quality.can_publish && <small className="today-warning">RESEARCH ONLY · {forecast.quality.limitations.join(" ")}</small>}
               </div>
-              <div className="today-status">{forecast?.quality.can_publish && pick ? `${pick.label} · ${pct(pick.probability)}` : forecast ? "RESEARCH ONLY" : analysis?.error ? "CHECK REQUIRED" : "ANALYSING…"}</div>
+              <div className="today-status">{forecast?.quality.can_publish && pick ? `${pick.label} · ${pct(pick.probability)}` : forecast?.quality.can_preview && pick ? `PREVIEW · ${pick.label} · ${pct(pick.probability)}` : forecast ? "RESEARCH ONLY" : analysis?.error ? "CHECK REQUIRED" : "ANALYSING…"}</div>
               {forecast && (
                 <details className="today-analysis">
                   <summary>OPEN FULL MATCH ANALYSIS</summary>
@@ -249,7 +257,7 @@ export default function TodayBoard() {
           );
         })}
       </div>
-      <p className="model-warning">Top picks are ranked by model probability, not guaranteed outcomes or bookmaker value. Only fresh, timestamped, sufficiently supported forecasts qualify. No bookmaker prices are implied.</p>
+      <p className="model-warning">Top picks are ranked by model probability, not guaranteed outcomes or bookmaker value. Same-day previews from sources without verified UTC kick-off times are explicitly labelled PREVIEW ONLY: a match may already have started, so these previews are not live-betting signals and are never written to the pre-match forecast ledger. No bookmaker prices are implied.</p>
     </section>
   );
 }
