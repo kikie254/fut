@@ -69,3 +69,13 @@ Repository: https://github.com/statsbomb/open-data
 No source above provides a complete, reliable, free, global live feed of fixtures,
 xG, injuries, confirmed lineups and bookmaker odds. FUT must show provider coverage
 and freshness per competition rather than imply worldwide completeness.
+
+
+### 5. Excluded pending explicit data rights
+
+- **Football-Data.co.uk:** valuable historical results, match statistics and bookmaker
+  odds, including closing prices, but its published fair-use policy says the free
+  files are for private/academic research and excludes commercial products and AI
+  data-training projects. FUT will not ingest or train on these files for a deployed
+  product without explicit permission or a suitable commercial licence.
+  Policy: https://www.football-data.co.uk/contact.php
