@@ -141,7 +141,7 @@ class handler(BaseHTTPRequestHandler):
                                (provider, provider_fixture_id, competition_id, home_team_id,
                                 away_team_id, match_date, source_precision, status,
                                 home_score, away_score, source_updated_at)
-                               VALUES (%s, %s, %s, %s, %s, %s, 'date', %s, %s, %s, %s)
+                               VALUES (%s, %s, %s, %s, %s, %s, 'date', %s, %s, %s, NULL)
                                ON CONFLICT (provider, provider_fixture_id)
                                DO UPDATE SET
                                  competition_id = EXCLUDED.competition_id,
@@ -158,7 +158,7 @@ class handler(BaseHTTPRequestHandler):
                             ("openfootball", provider_fixture_id, competition_id,
                              team_ids[0], team_ids[1], match_date, status,
                              score[0] if has_score else None,
-                             score[1] if has_score else None, retrieved_at)
+                             score[1] if has_score else None)
                         )
                         cur.fetchone()
                         imported += 1
