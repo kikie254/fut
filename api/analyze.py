@@ -5,6 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from fut.agent.pipeline import run_analysis_pipeline  # noqa: E402
+from fut.model.odds import compare_model_to_bookmaker  # noqa: E402
 
 
 class handler(BaseHTTPRequestHandler):
@@ -35,6 +36,22 @@ class handler(BaseHTTPRequestHandler):
             home_xg = float(payload.get("home_xg"))
             away_xg = float(payload.get("away_xg"))
             output = run_analysis_pipeline(home, away, home_xg, away_xg)
+            bookmaker_odds = payload.get("bookmaker_odds")
+            if bookmaker_odds is not None:
+                if not isinstance(bookmaker_odds, list) or len(bookmaker_odds) != 3:
+                    return self._send(422, {"detail": "Supply all three decimal odds: home, draw and away."})
+                try:
+                    quotes = [float(value) for value in bookmaker_odds]
+                    output["market_comparison"] = compare_model_to_bookmaker(
+                        [
+                            output["markets"]["home_win"],
+                            output["markets"]["draw"],
+                            output["markets"]["away_win"],
+                        ],
+                        quotes,
+                    )
+                except (ValueError, TypeError):
+                    return self._send(422, {"detail": "Bookmaker odds must be three valid decimal prices greater than 1."})
             output["quality"]["note"] = "No verified match evidence was loaded. These probabilities are conditional on analyst-supplied xG assumptions and cannot be published as a live prediction."
             return self._send(200, output)
         except (ValueError, TypeError, json.JSONDecodeError):
