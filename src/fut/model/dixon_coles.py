@@ -6,7 +6,7 @@ outcomes. This module does not promote itself or alter the incumbent model.
 """
 from __future__ import annotations
 
-from math import exp, factorial, isfinite, lgamma, log
+from math import exp, isfinite, lgamma, log
 from typing import Any, Sequence
 
 from fut.evaluation import evaluate_1x2
