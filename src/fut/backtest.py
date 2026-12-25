@@ -12,6 +12,7 @@ from itertools import groupby
 from typing import Any, Iterable
 
 from fut.evaluation import apply_temperature_scaling, evaluate_1x2, fit_temperature_scaling
+from fut.model.dixon_coles import fit_rho, predict_score_matrix as predict_dixon_coles_score_matrix
 from fut.model.elo import update_ratings
 from fut.model.poisson import predict_score_matrix
 
@@ -121,6 +122,8 @@ def run_chronological_backtest(matches: Iterable[dict[str, Any]]) -> dict[str, A
                 "baseline_probs": baseline_probs,
                 "home_xg": home_xg,
                 "away_xg": away_xg,
+                "home_goals": actual_home,
+                "away_goals": actual_away,
                 "period": _period(match_date),
             })
             day_updates.append({
@@ -206,6 +209,61 @@ def run_chronological_backtest(matches: Iterable[dict[str, Any]]) -> dict[str, A
             "required_validation_samples": 100,
         }
 
+
+    # Fit Dixon–Coles rho on warmup matches only; validation/test are untouched.
+    challenger_report: dict[str, Any] = {
+        "status": "insufficient_training_history",
+        "required_warmup_matches": 100,
+        "promotion_status": "not_promoted",
+    }
+    warmup_rows = [row for row in scored if row["period"] == "warmup"]
+    try:
+        challenger_fit = fit_rho(warmup_rows, minimum_samples=100)
+        challenger_periods: dict[str, Any] = {}
+        for period in ("validation_2024_25", "test_2025_26", "test_2026_27"):
+            period_rows = [row for row in scored if row["period"] == period]
+            if not period_rows:
+                continue
+            dc_probabilities: list[list[float]] = []
+            for row in period_rows:
+                matrix = predict_dixon_coles_score_matrix(
+                    row["home_xg"], row["away_xg"], challenger_fit["rho"]
+                )
+                size = len(matrix)
+                dc_probabilities.append([
+                    sum(matrix[h][a] for h in range(size) for a in range(size) if h > a),
+                    sum(matrix[h][h] for h in range(size)),
+                    sum(matrix[h][a] for h in range(size) for a in range(size) if h < a),
+                ])
+            dc_metrics = evaluate_1x2(
+                dc_probabilities, [row["outcome"] for row in period_rows]
+            )
+            incumbent_metrics = evaluate_1x2(
+                [row["model_probs"] for row in period_rows],
+                [row["outcome"] for row in period_rows],
+            )
+            challenger_periods[period] = {
+                "sample_size": len(period_rows),
+                "dixon_coles": dc_metrics,
+                "independent_poisson": incumbent_metrics,
+                "log_loss_improvement": incumbent_metrics["mean_log_loss"] - dc_metrics["mean_log_loss"],
+                "brier_improvement": incumbent_metrics["mean_brier_score"] - dc_metrics["mean_brier_score"],
+            }
+        challenger_report = {
+            "status": "evaluated_research_only",
+            "fit": challenger_fit,
+            "fit_split": "warmup_before_2024_07_01",
+            "periods": challenger_periods,
+            "promotion_status": "not_promoted_requires_validation_calibration_and_competition_review",
+        }
+    except ValueError as error:
+        challenger_report = {
+            "status": "not_evaluated",
+            "reason": str(error),
+            "required_warmup_matches": 100,
+            "promotion_status": "not_promoted",
+        }
+
     return {
         "model_name": "rolling_form_elo_poisson",
         "model_version": "0.2.0",
@@ -218,6 +276,7 @@ def run_chronological_backtest(matches: Iterable[dict[str, Any]]) -> dict[str, A
         ],
         "metrics": metrics,
         "calibration": calibration_report,
+        "dixon_coles_challenger": challenger_report,
         "limitations": [
             "Historical source contains results and fixtures, not xG, confirmed lineups, injuries or odds.",
             "Source local kickoff times have no reliable timezone; matches are grouped by calendar date.",
