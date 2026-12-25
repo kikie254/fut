@@ -58,6 +58,7 @@ class handler(BaseHTTPRequestHandler):
                 matches.append({
                     "id": f"{season}:{league}:{index}",
                     "date": item.get("date"),
+                    "sourceLocalTime": item.get("time"),
                     "round": item.get("round"),
                     "homeTeam": item.get("team1"),
                     "awayTeam": item.get("team2"),
