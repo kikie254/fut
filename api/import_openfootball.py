@@ -163,9 +163,15 @@ class handler(BaseHTTPRequestHandler):
                                  source_local_time = EXCLUDED.source_local_time,
                                  source_timezone = NULL,
                                  source_precision = EXCLUDED.source_precision,
-                                 status = EXCLUDED.status,
-                                 home_score = EXCLUDED.home_score,
-                                 away_score = EXCLUDED.away_score,
+                                 status = CASE
+                                   WHEN fixtures.status = 'FINISHED' AND EXCLUDED.status <> 'FINISHED'
+                                   THEN fixtures.status ELSE EXCLUDED.status END,
+                                 home_score = CASE
+                                   WHEN fixtures.status = 'FINISHED' AND EXCLUDED.status <> 'FINISHED'
+                                   THEN fixtures.home_score ELSE EXCLUDED.home_score END,
+                                 away_score = CASE
+                                   WHEN fixtures.status = 'FINISHED' AND EXCLUDED.status <> 'FINISHED'
+                                   THEN fixtures.away_score ELSE EXCLUDED.away_score END,
                                  source_updated_at = EXCLUDED.source_updated_at,
                                  updated_at = now()
                                RETURNING id""",
