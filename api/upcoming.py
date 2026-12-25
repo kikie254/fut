@@ -37,7 +37,7 @@ class handler(BaseHTTPRequestHandler):
                 rows = conn.execute(
                     """
                     SELECT
-                      f.id, f.kickoff_at, f.match_date, f.source_precision,
+                      f.id, f.kickoff_at, f.match_date, f.source_local_time, f.source_precision,
                       f.source_updated_at, f.status,
                       c.name AS competition,
                       ht.name AS home_team, at.name AS away_team
@@ -48,7 +48,7 @@ class handler(BaseHTTPRequestHandler):
                     WHERE f.status IN ('SCHEDULED', 'TIMED', 'NOT_STARTED')
                       AND (
                         (f.kickoff_at IS NOT NULL AND f.kickoff_at > now())
-                        OR (f.kickoff_at IS NULL AND f.match_date > current_date)
+                        OR (f.kickoff_at IS NULL AND f.match_date >= current_date)
                       )
                     ORDER BY COALESCE(f.kickoff_at, f.match_date::timestamp) ASC
                     LIMIT 100
