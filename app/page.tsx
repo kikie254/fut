@@ -1,0 +1,134 @@
+"use client";
+
+import { FormEvent, useMemo, useState } from "react";
+
+type Prediction = {
+  model: string;
+  expected_goals: { home: number; away: number };
+  markets: Record<string, number>;
+  top_scores: { score: string; probability: number }[];
+  warning: string;
+  quality: { status: string; note: string };
+};
+
+const marketLabels: Record<string, string> = {
+  home_win: "Home win", draw: "Draw", away_win: "Away win",
+  double_chance_1x: "Home or draw", double_chance_x2: "Away or draw",
+  over_1_5: "Over 1.5 goals", over_2_5: "Over 2.5 goals",
+  over_3_5: "Over 3.5 goals", under_2_5: "Under 2.5 goals",
+  btts_yes: "Both teams score — Yes", btts_no: "Both teams score — No"
+};
+
+function pct(value: number) {
+  return `${(value * 100).toFixed(1)}%`;
+}
+
+export default function Home() {
+  const [home, setHome] = useState("Home team");
+  const [away, setAway] = useState("Away team");
+  const [homeXg, setHomeXg] = useState("1.45");
+  const [awayXg, setAwayXg] = useState("1.05");
+  const [result, setResult] = useState<Prediction | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const orderedMarkets = useMemo(() => result ? Object.entries(result.markets)
+    .filter(([key]) => marketLabels[key])
+    .sort((a, b) => b[1] - a[1]) : [], [result]);
+
+  async function analyse(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLoading(true);
+    setError("");
+    setResult(null);
+    try {
+      const response = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          home_team: home.trim(),
+          away_team: away.trim(),
+          home_xg: Number(homeXg),
+          away_xg: Number(awayXg)
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "Analysis could not be completed.");
+      setResult(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unexpected error.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main className="shell">
+      <header className="topbar">
+        <a className="brand" href="/" aria-label="FUT Intelligence home">
+          <span className="brand-mark">F</span>
+          <span>FUT<span className="brand-muted"> / INTELLIGENCE</span></span>
+        </a>
+        <div className="top-status"><span className="status-dot" /> MODEL LAB <span className="status-divider">·</span> BASELINE V0.1</div>
+      </header>
+
+      <section className="hero">
+        <div className="eyebrow"><span className="eyebrow-line" /> FOOTBALL ANALYSIS ENGINE</div>
+        <h1>Read the game.<br /><em>Respect the probabilities.</em></h1>
+        <p className="hero-copy">A data-first football intelligence workspace. Explore score distributions and match probabilities without pretending uncertainty does not exist.</p>
+      </section>
+
+      <section className="workspace">
+        <div className="section-heading">
+          <div><div className="section-kicker">01 / MATCH INPUT</div><h2>Build an analysis</h2></div>
+          <span className="tag">INDEPENDENT POISSON BASELINE</span>
+        </div>
+
+        <form className="analysis-form" onSubmit={analyse}>
+          <div className="team-grid">
+            <label className="field"><span>HOME TEAM</span><input value={home} onChange={e => setHome(e.target.value)} maxLength={80} required /></label>
+            <div className="versus">VS</div>
+            <label className="field"><span>AWAY TEAM</span><input value={away} onChange={e => setAway(e.target.value)} maxLength={80} required /></label>
+          </div>
+          <div className="xg-grid">
+            <label className="field"><span>HOME EXPECTED GOALS (xG)</span><input type="number" min="0" max="8" step="0.01" value={homeXg} onChange={e => setHomeXg(e.target.value)} required /><small>Analyst-supplied input · 0–8</small></label>
+            <label className="field"><span>AWAY EXPECTED GOALS (xG)</span><input type="number" min="0" max="8" step="0.01" value={awayXg} onChange={e => setAwayXg(e.target.value)} required /><small>Analyst-supplied input · 0–8</small></label>
+          </div>
+          <div className="form-footer">
+            <p>Inputs are assumptions, not live team statistics.</p>
+            <button className="primary-button" disabled={loading}>{loading ? "CALCULATING…" : "RUN MATCH ANALYSIS"} <span>↗</span></button>
+          </div>
+        </form>
+
+        {error && <div className="error-box" role="alert">{error}</div>}
+
+        {result && <section className="results" aria-live="polite">
+          <div className="section-heading result-heading"><div><div className="section-kicker">02 / MODEL OUTPUT</div><h2>{home} <span className="muted-vs">vs</span> {away}</h2></div><span className="tag">{result.model}</span></div>
+          <div className="quality-note"><span className="quality-icon">i</span><div><strong>{result.quality.status}</strong><p>{result.quality.note}</p></div></div>
+          <div className="result-grid">
+            <div className="result-panel">
+              <div className="panel-label">1X2 PROBABILITIES</div>
+              <div className="outcome-row">{(["home_win", "draw", "away_win"] as const).map((key, i) => <div className="outcome" key={key}><span>{["HOME", "DRAW", "AWAY"][i]}</span><strong>{pct(result.markets[key])}</strong><div className="bar"><i style={{ width: pct(result.markets[key]) }} /></div></div>)}</div>
+              <div className="panel-label market-label">OTHER MARKETS</div>
+              <div className="market-list">{orderedMarkets.filter(([key]) => !["home_win", "draw", "away_win"].includes(key)).map(([key, value]) => <div className="market-row" key={key}><span>{marketLabels[key]}</span><strong>{pct(value)}</strong></div>)}</div>
+            </div>
+            <div className="result-panel score-panel">
+              <div className="panel-label">MOST LIKELY SCORELINES</div>
+              <div className="score-list">{result.top_scores.map((item, i) => <div className="score-row" key={item.score}><span className="score-rank">0{i + 1}</span><strong>{item.score}</strong><span>{pct(item.probability)}</span></div>)}</div>
+              <div className="xg-summary"><div><span>HOME xG</span><strong>{result.expected_goals.home.toFixed(2)}</strong></div><div><span>AWAY xG</span><strong>{result.expected_goals.away.toFixed(2)}</strong></div></div>
+            </div>
+          </div>
+          <p className="model-warning">{result.warning}</p>
+        </section>}
+
+        {!result && !loading && <div className="empty-state"><span className="empty-symbol">＋</span><div><strong>Awaiting match inputs</strong><p>Enter expected-goal assumptions to generate a transparent probability distribution.</p></div></div>}
+      </section>
+
+      <section className="principles">
+        <div className="section-kicker">THE FUT STANDARD</div>
+        <div className="principle-grid"><div><strong>Evidence over hype</strong><p>No invented injuries, form, odds or statistics.</p></div><div><strong>Every forecast counts</strong><p>Wins and losses belong in the same permanent record.</p></div><div><strong>Uncertainty is visible</strong><p>Probabilities are not guarantees. Weak evidence means abstain.</p></div></div>
+      </section>
+      <footer><span>FUT INTELLIGENCE © 2026</span><span>RESEARCH BASELINE · NOT BETTING ADVICE</span></footer>
+    </main>
+  );
+}
