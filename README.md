@@ -59,7 +59,7 @@ Copy `.env.example` to `.env.local` for local development. Never commit real val
 
 ## Free historical data import
 
-FUT includes a CC0 OpenFootball adapter for these current-season datasets: `en.1.json`, `en.2.json`, `de.1.json`, `es.1.json`, `fr.1.json`, `it.1.json`, `nl.1.json`, and `pt.1.json`.
+FUT includes a CC0 OpenFootball adapter for these current-season datasets: `en.1.json`, `en.2.json`, `de.1.json`, `es.1.json`, `fr.1.json`, `it.1.json`, `nl.1.json`, `pt.1.json`, and Brazil `br.1.json` (calendar-year 2026).
 
 The protected server endpoint accepts a POST request at `/api/import_openfootball` with JSON such as:
 
@@ -152,3 +152,11 @@ Endpoints:
 The current expected-goal estimator uses historical goals, not a live proprietary
 xG feed. Confirmed lineups, injuries, weather and live bookmaker odds remain
 unavailable in the free source stack.
+
+
+The optional football-data.org importer syncs scheduled fixtures with verified UTC
+kickoff timestamps for selected free-tier competitions. It activates only when
+`FOOTBALL_DATA_API_TOKEN` is set in Vercel. The default selection is
+`PL,BL1,PD,SA,FL1`; set `FOOTBALL_DATA_COMPETITIONS` to a comma-separated list
+of codes available to your account. The provider requires visible attribution
+in the application footer.
