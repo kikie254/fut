@@ -145,7 +145,7 @@ export default function Home() {
               if (!group) return null;
               const labels: Record<string, string> = { home_win: "Home", draw: "Draw", away_win: "Away", btts_yes: "BTTS Yes", btts_no: "BTTS No", dnb_home: "Home (draw void)", dnb_away: "Away (draw void)", over_2_5_goals: "Over 2.5", under_2_5_goals: "Under 2.5" };
               return <div className="market-list" key={groupKey}>
-                <div className="panel-label">{groupKey === "1x2" ? "MATCH RESULT" : groupKey === "btts" ? "BOTH TEAMS TO SCORE" : "TOTAL GOALS 2.5"} · {(group.overround * 100).toFixed(1)}% OVERROUND</div>
+                <div className="panel-label">{groupKey === "1x2" ? "MATCH RESULT" : groupKey === "draw_no_bet" ? "DRAW NO BET" : groupKey === "btts" ? "BOTH TEAMS TO SCORE" : "TOTAL GOALS 2.5"} · {(group.overround * 100).toFixed(1)}% OVERROUND</div>
                 {Object.entries(group.selections).map(([selection, price]) => <div className="market-row" key={selection}>
                   <span>{labels[selection] || selection}</span><strong>{price.modelled_book_odds === null ? "—" : price.modelled_book_odds.toFixed(2)}</strong>
                   <small>Fair {price.fair_decimal_odds === null ? "—" : price.fair_decimal_odds.toFixed(2)}</small>
