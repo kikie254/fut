@@ -57,14 +57,21 @@ class handler(BaseHTTPRequestHandler):
                       AND f.away_score IS NOT NULL
                       AND fo.kickoff_at <= now()
                       AND fo.quality_status = 'PUBLISHED'
-                    ON CONFLICT (forecast_id) DO NOTHING
+                    ON CONFLICT (forecast_id) DO UPDATE
+                    SET actual_home_score = EXCLUDED.actual_home_score,
+                        actual_away_score = EXCLUDED.actual_away_score,
+                        actual_result = EXCLUDED.actual_result,
+                        settled_at = now()
+                    WHERE forecast_settlements.actual_home_score IS DISTINCT FROM EXCLUDED.actual_home_score
+                       OR forecast_settlements.actual_away_score IS DISTINCT FROM EXCLUDED.actual_away_score
+                       OR forecast_settlements.actual_result IS DISTINCT FROM EXCLUDED.actual_result
                     RETURNING forecast_id
                     """
                 ).fetchall()
                 settled_count = len(rows)
             return self._send(200, {
                 "status": "ok",
-                "newly_settled": settled_count,
+                "new_or_corrected_settlements": settled_count,
                 "message": "Only published pre-match forecasts with finished source results are settled.",
             })
         except Exception:
