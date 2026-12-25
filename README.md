@@ -71,7 +71,7 @@ Send `Authorization: Bearer $FUT_ADMIN_SECRET`. Do not put the secret in browser
 
 ## Current model limitations
 
-A rolling home/away goal-form + cross-season Elo + Poisson baseline has been evaluated chronologically on the imported history. It remains an initial, uncalibrated statistical baseline; no xG, lineups, injuries or bookmaker closing odds are included. Do not market it as a verified 90%-accurate live forecasting system.
+A rolling home/away goal-form + cross-season Elo + Poisson baseline is evaluated chronologically against a smoothed league-frequency baseline. The backtest reports log loss, Brier score, ranked probability score, Wilson accuracy intervals and confidence calibration buckets. Where at least 100 prior validation forecasts exist, temperature scaling is fitted on the 2024-25 validation split and evaluated on later test seasons only. No xG, lineups, injuries or bookmaker closing odds are included, and this is not evidence of betting profitability. Do not market it as a verified 90%-accurate live forecasting system.
 
 
 
