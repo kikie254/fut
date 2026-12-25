@@ -1,25 +1,62 @@
-# Implementation status
+# FUT implementation status
 
-## Implemented in the initial application milestone
-- Next.js App Router interface with responsive match analysis workspace.
-- Python Poisson scoreline distribution exposed through a Vercel Python function.
-- Derived 1X2, double-chance, totals and BTTS probabilities.
-- Top scoreline ranking.
-- Request validation, response hardening headers and bounded request size.
-- Optional football-data.org fixture adapter using a server-side free-tier token.
-- GitHub Actions workflow for Python tests, compilation, TypeScript and Next.js production build.
+Last verified: 2026-12-25
 
-## Explicit limitations
-- The Poisson endpoint accepts analyst-supplied xG values. It does not estimate xG from teams or match data.
-- The independent-Poisson model is a baseline; it is not yet Dixon-Coles, trained, calibrated or validated on historical data.
-- football-data.org requires a free registered API token and its free tier does not provide universal global coverage, xG, injuries or all odds.
-- No database, user accounts, immutable forecast ledger, automated settlement, live lineups, or scheduled jobs have been implemented yet.
-- Vercel deployment requires linking this repository to a Vercel project. No deployment is claimed until a successful deployment is inspected.
+## Implemented
 
-## Next milestones
-1. Add fixture UI and provider coverage discovery.
-2. Add canonical team/competition storage and a historical results ingestion pipeline.
-3. Implement Elo and Dixon-Coles parameter fitting.
-4. Build walk-forward evaluation and calibration reports.
-5. Persist immutable forecasts and settlements in PostgreSQL.
-6. Add an AI analyst that can only explain verified data and model outputs.
+### Application and deployment
+- Next.js 15 App Router dashboard with responsive match analysis, fixture explorer and measured-performance panel.
+- Python serverless functions for analysis, open-data fixtures, optional football-data.org fixtures, database health, protected imports and performance reporting.
+- Vercel project linked to `kikie254/fut`, production deployment built successfully in Frankfurt (`fra1`).
+- GitHub Actions CI passed: Python tests, Python compilation, TypeScript, ESLint and Next.js production build.
+- Production alias: https://fut-ckibxk-2626.vercel.app (currently protected by Vercel Authentication).
+
+### Database and data
+- Neon PostgreSQL 17 provisioned in Frankfurt on the free plan.
+- Nine core tables: competitions, teams, fixtures, source snapshots, odds snapshots, forecasts, settlements, model runs and data-quality events.
+- Date-only and source-local-time fixture precision are stored separately; FUT does not invent UTC kickoff times.
+- OpenFootball CC0 data imported for six seasons (2021/22–2026/27) across eight competitions.
+- Verified database inventory: 17,669 fixtures, 15,004 finished results, 238 team records and 48 source snapshots/competition-season datasets.
+- Free-tier football-data.org adapter is implemented, but requires the user to add a registered API token in Vercel.
+
+### Models and evaluation
+- Independent Poisson scoreline probability engine with 1X2, double chance, totals, BTTS and top scoreline distributions.
+- Elo rating updates and leakage-aware chronological split utilities.
+- Rolling home/away goal-form + cross-season Elo + Poisson backtest.
+- All matches on the same calendar date are forecast before any same-day result updates the state.
+- Independent data-quality, statistical-model, critic and evidence-explainer agents.
+- Wilson 95% confidence intervals for accuracy.
+- Historical evaluation is stored in PostgreSQL and exposed through `/api/performance`.
+
+### Initial historical results
+
+Top-probability 1X2 outcome accuracy, compared with a smoothed league-frequency baseline:
+
+| Period | Model accuracy | 95% Wilson CI | Sample |
+|---|---:|---:|---:|
+| 2024/25 validation | 50.91% | 49.09–52.72% | 2,911 |
+| 2025/26 test | 52.75% | 50.88–54.62% | 2,741 |
+| 2026/27 ongoing-season test | 51.47% | 46.82–56.11% | 441 |
+
+The model also improved log loss and Brier score versus the league-frequency baseline in these windows. These results are an initial baseline, not a 90% guarantee and not evidence of profitable betting.
+
+## Known limitations and remaining work
+
+1. **Coverage is not fully global yet.** The free OpenFootball dataset integrated so far covers eight selected leagues. The free football-data.org tier adds only the competitions returned by the user's account. Unsupported leagues must remain visibly unsupported.
+2. The historical source provides fixtures and scores, not reliable xG, injuries, confirmed lineups, player availability or bookmaker odds.
+3. The current statistical model uses goal-based rolling form and Elo. It is not yet a trained/calibrated Dixon-Coles or bivariate Poisson ensemble.
+4. Probability calibration and reliability diagrams are still required. The current evaluation compares against league-frequency probabilities, not de-vigged bookmaker closing odds.
+5. Daily automated refresh and scheduled backtesting are not yet enabled; the protected importer is available.
+6. The natural-language explanation stage is deterministic. No external LLM provider or AI Gateway key has been connected.
+7. No end-user accounts, saved user portfolios or staking features have been implemented.
+8. The first release must not claim guaranteed outcomes, risk-free bets or 90% accuracy.
+
+## Next engineering milestones
+
+1. Add daily ingestion and scheduled backtesting.
+2. Extend verified data coverage with the user's free football-data.org token.
+3. Add Dixon-Coles low-score dependence and fit parameters on training/validation windows only.
+4. Add probability calibration, confidence intervals by market and reliability diagrams.
+5. Integrate odds snapshots and compare against de-vigged market baselines.
+6. Add lineup and injury feeds only when reliable timestamped sources are available.
+7. Add a conversational LLM analyst only after an explicit provider/key choice; it must remain read-only over verified evidence and must never override numeric model outputs.
