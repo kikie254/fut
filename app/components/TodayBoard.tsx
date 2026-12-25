@@ -12,6 +12,8 @@ type Fixture = {
   competition: string | null;
   home_team: string;
   away_team: string;
+  home_score?: number | null;
+  away_score?: number | null;
 };
 
 type Forecast = {
@@ -109,6 +111,9 @@ async function analyseOne(fixture: Fixture): Promise<Analysed> {
 }
 
 export default function TodayBoard() {
+  const [selectedDate, setSelectedDate] = useState(todayInKenya);
+  const [competitionFilter, setCompetitionFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [fixtures, setFixtures] = useState<Fixture[]>([]);
   const [analyses, setAnalyses] = useState<Analysed[]>([]);
   const [loading, setLoading] = useState(true);
@@ -120,13 +125,12 @@ export default function TodayBoard() {
     setMessage("");
     setAnalyses([]);
     try {
-      const response = await fetch("/api/upcoming", { cache: "no-store" });
+      const response = await fetch("/api/upcoming?date=" + encodeURIComponent(selectedDate), { cache: "no-store" });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message || "Today&apos;s fixtures could not be loaded.");
-      const today = todayInKenya();
       const matches = (payload.data ?? []).filter((fixture: Fixture) => {
         const fixtureDay = fixture.kickoff_at ? kenyaDate(fixture.kickoff_at) : fixture.match_date;
-        return fixtureDay === today;
+        return fixtureDay === selectedDate;
       }).sort((a: Fixture, b: Fixture) => {
         if (a.kickoff_at && b.kickoff_at) return Date.parse(a.kickoff_at) - Date.parse(b.kickoff_at);
         if (a.kickoff_at) return -1;
@@ -136,13 +140,14 @@ export default function TodayBoard() {
       setFixtures(matches);
       setUpdatedAt(new Date().toLocaleTimeString("en-KE", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }));
       if (!matches.length) {
-        setMessage("No matches dated today were found in the currently imported competitions. FUT will not invent fixtures or carry yesterday's picks forward.");
+        setMessage("No matches were found for this date in the currently imported competitions. FUT will not invent fixtures or carry results forward.");
         return;
       }
 
+      const isToday = selectedDate === todayInKenya();
       const eligible = matches.filter((fixture: Fixture) =>
-        (fixture.kickoff_at && fixture.source_precision === "timestamp")
-        || (!fixture.kickoff_at && fixture.match_date === today)
+        (fixture.kickoff_at && fixture.source_precision === "timestamp" && Date.parse(fixture.kickoff_at) > Date.now())
+        || (isToday && !fixture.kickoff_at && fixture.match_date === selectedDate)
       );
       const analysisBatch = eligible.slice(0, 18);
       const results: Analysed[] = [];
@@ -152,9 +157,9 @@ export default function TodayBoard() {
         setAnalyses([...results]);
       }
       const excluded = matches.filter((fixture: Fixture) =>
-        !(fixture.kickoff_at && fixture.source_precision === "timestamp")
-        && !(!fixture.kickoff_at && fixture.match_date === today)
-      ).map((fixture: Fixture) => ({ fixture, error: "Research only · exact kick-off time not supplied by source." }));
+        !(fixture.kickoff_at && fixture.source_precision === "timestamp" && Date.parse(fixture.kickoff_at) > Date.now())
+        && !(isToday && !fixture.kickoff_at && fixture.match_date === selectedDate)
+      ).map((fixture: Fixture) => ({ fixture, error: "No pre-match forecast: this fixture has started, finished, or has no verified kickoff timestamp." }));
       const deferred = eligible.slice(18)
         .map((fixture: Fixture) => ({ fixture, error: "Not analysed in this refresh. FUT limits each refresh to 18 forecast calculations." }));
       setAnalyses([...results, ...excluded, ...deferred]);
@@ -163,30 +168,54 @@ export default function TodayBoard() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [selectedDate]);
 
   useEffect(() => { void load(); }, [load]);
 
+  const competitions = useMemo(() => Array.from(new Set(fixtures.map((fixture) => fixture.competition).filter(Boolean))).sort() as string[], [fixtures]);
+  const visibleFixtures = useMemo(() => fixtures.filter((fixture) => {
+    const competitionMatches = competitionFilter === "all" || fixture.competition === competitionFilter;
+    const status = fixture.status.toUpperCase();
+    const statusMatches = statusFilter === "all"
+      || (statusFilter === "upcoming" && ["SCHEDULED", "TIMED", "NOT_STARTED"].includes(status))
+      || (statusFilter === "live" && ["IN_PLAY", "PAUSED", "LIVE", "HALF_TIME"].includes(status))
+      || (statusFilter === "finished" && ["FINISHED", "AWARDED"].includes(status))
+      || (statusFilter === "postponed" && ["POSTPONED", "CANCELLED", "SUSPENDED"].includes(status));
+    return competitionMatches && statusMatches;
+  }), [fixtures, competitionFilter, statusFilter]);
+
+  const visibleFixtureIds = useMemo(() => new Set(visibleFixtures.map((fixture) => fixture.id)), [visibleFixtures]);
   const topPicks = useMemo(() => analyses
-    .filter((item) => item.forecast && (item.forecast.quality.can_publish || item.forecast.quality.can_preview))
+    .filter((item) => visibleFixtureIds.has(item.fixture.id) && item.forecast && (item.forecast.quality.can_publish || item.forecast.quality.can_preview))
     .map((item) => ({ ...item, pick: bestMarket(item.forecast!) }))
     .filter((item) => item.pick !== null)
     .sort((a, b) => (b.pick?.probability ?? 0) - (a.pick?.probability ?? 0))
-    .slice(0, 5), [analyses]);
+    .slice(0, 5), [analyses, visibleFixtureIds]);
 
   return (
     <section className="today-board">
       <div className="today-header">
         <div>
           <div className="section-kicker">FUT DAILY INTELLIGENCE · {TZ}</div>
-          <h2>Today&apos;s matches <span>{todayInKenya()}</span></h2>
-          <p>Today&apos;s fixtures, model analysis and evidence-qualified top picks. Verified UTC kick-offs are converted to EAT; source-local times are labelled when their timezone is unknown. Current imported coverage is nine OpenFootball league datasets, not worldwide coverage.</p>
+          <h2>{selectedDate === todayInKenya() ? "Today's matches" : "Matchday"} <span>{selectedDate} · EAT</span></h2>
+          <p>Browse fixtures and results for any date. Kick-off times are displayed in East Africa Time; fixtures without a verified kickoff retain their source date/time precision. Forecasts are only calculated for eligible future matches. Coverage reflects competitions imported into FUT, not all worldwide football.</p>
         </div>
-        <button className="secondary-button" onClick={load} disabled={loading}>{loading ? "UPDATING…" : "REFRESH TODAY"}</button>
+        <button className="secondary-button" onClick={load} disabled={loading}>{loading ? "UPDATING…" : "REFRESH MATCHES"}</button>
+      </div>
+
+      <div className="fixture-date-controls" aria-label="Choose match date">
+        <button type="button" className="secondary-button" onClick={() => setSelectedDate((value) => { const d = new Date(value + "T12:00:00"); d.setDate(d.getDate() - 1); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); })} aria-label="Previous day">← PREVIOUS</button>
+        <label className="fixture-date-picker">MATCH DATE<input type="date" value={selectedDate} onChange={(event) => setSelectedDate(event.target.value)} /></label>
+        <button type="button" className="secondary-button" onClick={() => setSelectedDate(todayInKenya())}>TODAY</button>
+        <button type="button" className="secondary-button" onClick={() => setSelectedDate((value) => { const d = new Date(value + "T12:00:00"); d.setDate(d.getDate() + 1); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); })} aria-label="Next day">NEXT →</button>
+      </div>
+      <div className="fixture-filter-controls">
+        <label>COMPETITION<select value={competitionFilter} onChange={(event) => setCompetitionFilter(event.target.value)}><option value="all">All competitions</option>{competitions.map((competition) => <option key={competition} value={competition}>{competition}</option>)}</select></label>
+        <label>MATCH STATUS<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="upcoming">Upcoming</option><option value="live">Live / half-time</option><option value="finished">Finished</option><option value="postponed">Postponed / cancelled</option></select></label>
       </div>
 
       <div className="today-summary">
-        <div><span>FIXTURES TODAY</span><strong>{fixtures.length}</strong></div>
+        <div><span>FIXTURES SELECTED DAY</span><strong>{visibleFixtures.length}</strong></div>
         <div><span>QUALIFIED TOP PICKS</span><strong>{topPicks.length}</strong></div>
         <div><span>LAST CHECKED · EAT</span><strong>{updatedAt || "—"}</strong></div>
       </div>
@@ -218,14 +247,17 @@ export default function TodayBoard() {
       )}
 
       <div className="today-fixtures">
-        <div className="panel-label">ALL TODAY&apos;S FIXTURES</div>
-        {fixtures.map((fixture) => {
+        <div className="panel-label">ALL MATCHES · {selectedDate} · {visibleFixtures.length} FIXTURES</div>
+        {visibleFixtures.length === 0 && !loading && <p className="fixture-message">No fixtures match this date and filter selection. Try another date or show all statuses.</p>}
+        {visibleFixtures.map((fixture) => {
           const analysis = analyses.find((item) => item.fixture.id === fixture.id);
           const forecast = analysis?.forecast;
           const pick = forecast ? bestMarket(forecast) : null;
+          const rawStatus = fixture.status.toUpperCase();
+          const displayStatus = ["IN_PLAY", "LIVE"].includes(rawStatus) ? "LIVE" : ["PAUSED", "HALF_TIME"].includes(rawStatus) ? "HALF-TIME" : ["FINISHED", "AWARDED"].includes(rawStatus) ? "FINISHED" : ["POSTPONED", "CANCELLED", "SUSPENDED"].includes(rawStatus) ? rawStatus : "UPCOMING";
           return (
             <article className="today-fixture" key={fixture.id}>
-              <div className="today-kickoff">{kickoffLabel(fixture)}</div>
+              <div className="today-kickoff">{kickoffLabel(fixture)}{fixture.home_score !== null && fixture.home_score !== undefined && fixture.away_score !== null && fixture.away_score !== undefined ? <strong className="fixture-result">{fixture.home_score} – {fixture.away_score}</strong> : null}</div>
               <div className="today-match">
                 <span>{fixture.competition || "Competition unavailable"}</span>
                 <strong>{fixture.home_team} <i>vs</i> {fixture.away_team}</strong>
@@ -233,7 +265,7 @@ export default function TodayBoard() {
                 {analysis?.error && <small className="today-warning">{analysis.error}</small>}
                 {forecast && !forecast.quality.can_publish && <small className="today-warning">RESEARCH ONLY · {forecast.quality.limitations.join(" ")}</small>}
               </div>
-              <div className="today-status">{forecast?.quality.can_publish && pick ? `${pick.label} · ${pct(pick.probability)}` : forecast?.quality.can_preview && pick ? `PREVIEW · ${pick.label} · ${pct(pick.probability)}` : forecast ? "RESEARCH ONLY" : analysis?.error ? "CHECK REQUIRED" : "ANALYSING…"}</div>
+              <div className="today-status">{forecast?.quality.can_publish && pick ? `${pick.label} · ${pct(pick.probability)}` : forecast?.quality.can_preview && pick ? `PREVIEW · ${pick.label} · ${pct(pick.probability)}` : forecast ? "RESEARCH ONLY" : analysis?.error && displayStatus === "UPCOMING" ? "FORECAST UNAVAILABLE" : displayStatus}</div>
               {forecast && (
                 <details className="today-analysis">
                   <summary>OPEN FULL MATCH ANALYSIS</summary>
