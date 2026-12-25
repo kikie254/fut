@@ -55,3 +55,18 @@ Important limitations:
 A production release gate requires verified fixture-level features, market-specific
 calibration, odds snapshots with timestamps, walk-forward evaluation and closing-line
 value measurement before value flags or automated recommendations are enabled.
+
+
+## Fixture-driven forecasting
+
+The database-backed upcoming board estimates expected goals from completed matches
+in the same competition, using venue-specific rolling goal rates, league scoring
+priors and Elo strength. It excludes every result on the target calendar date and
+all later results. The default release gate requires at least 30 prior competition
+matches, at least five home-venue matches for the home team, five away-venue
+matches for the away team, a source sync within 72 hours, a verified UTC kickoff
+timestamp and score-grid truncation no greater than 1%.
+
+Fixtures failing any gate may still return a clearly labelled research-only
+estimate, but they are not inserted into the immutable forecast ledger. Date-only
+fixtures are never assigned a fabricated kickoff time.
