@@ -100,6 +100,32 @@ class handler(BaseHTTPRequestHandler):
                 database_url, connect_timeout=8, row_factory=dict_row
             ) as conn:
                 with conn.cursor() as cur:
+                    cur.execute("SELECT id, name FROM teams")
+                    team_rows = cur.fetchall()
+                    competition_cache = {}
+
+                    def resolve_team(team_name, provider_team):
+                        normalized = normalize_name(team_name)
+                        matches_by_name = [
+                            row for row in team_rows
+                            if normalize_name(row["name"]) == normalized
+                        ]
+                        if len(matches_by_name) == 1:
+                            return matches_by_name[0]["id"]
+                        cur.execute(
+                            """
+                            INSERT INTO teams (provider, provider_team_id, name)
+                            VALUES (%s, %s, %s)
+                            ON CONFLICT (provider, provider_team_id)
+                            DO UPDATE SET name = EXCLUDED.name
+                            RETURNING id
+                            """,
+                            ("football-data.org", str(provider_team), team_name),
+                        )
+                        team_id = cur.fetchone()["id"]
+                        team_rows.append({"id": team_id, "name": team_name})
+                        return team_id
+
                     for item in matches:
                         utc_date = item.get("utcDate")
                         home = (item.get("homeTeam") or {}).get("name")
@@ -108,7 +134,9 @@ class handler(BaseHTTPRequestHandler):
                         competition_name = (item.get("competition") or {}).get("name") or competition_code
                         season = item.get("season") or {}
                         label = season_label(season.get("startDate"), season.get("endDate"))
-                        if not (utc_date and home and away and provider_id and label):
+                        home_provider_id = (item.get("homeTeam") or {}).get("id")
+                        away_provider_id = (item.get("awayTeam") or {}).get("id")
+                        if not (utc_date and home and away and provider_id and label and home_provider_id and away_provider_id):
                             skipped += 1
                             continue
                         kickoff_at = datetime.fromisoformat(str(utc_date).replace("Z", "+00:00"))
@@ -123,59 +151,39 @@ class handler(BaseHTTPRequestHandler):
                         if status != "FINISHED":
                             home_score = away_score = None
 
-                        cur.execute(
-                            "SELECT id, name FROM competitions WHERE season_label = %s",
-                            (label,),
-                        )
-                        comp_rows = cur.fetchall()
-                        normalized_comp = normalize_name(competition_name)
-                        comp_matches = [
-                            row for row in comp_rows
-                            if normalized_comp == normalize_name(row["name"])
-                            or normalized_comp.startswith(normalize_name(row["name"]))
-                            or normalize_name(row["name"]).startswith(normalized_comp)
-                        ]
-                        if len(comp_matches) == 1:
-                            competition_id = comp_matches[0]["id"]
-                        else:
+                        cache_key = (label, normalize_name(competition_name))
+                        if cache_key not in competition_cache:
                             cur.execute(
-                                """
-                                INSERT INTO competitions
-                                  (provider, provider_competition_id, name, season_label)
-                                VALUES (%s, %s, %s, %s)
-                                ON CONFLICT (provider, provider_competition_id, season_label)
-                                DO UPDATE SET name = EXCLUDED.name
-                                RETURNING id
-                                """,
-                                ("football-data.org", competition_code, competition_name, label),
+                                "SELECT id, name FROM competitions WHERE season_label = %s",
+                                (label,),
                             )
-                            competition_id = cur.fetchone()["id"]
-
-                        cur.execute("SELECT id, name FROM teams")
-                        team_rows = cur.fetchall()
-
-                        def resolve_team(team_name, provider_team):
-                            normalized = normalize_name(team_name)
-                            matches_by_name = [
-                                row for row in team_rows
-                                if normalize_name(row["name"]) == normalized
+                            comp_rows = cur.fetchall()
+                            normalized_comp = normalize_name(competition_name)
+                            comp_matches = [
+                                row for row in comp_rows
+                                if normalized_comp == normalize_name(row["name"])
+                                or normalized_comp.startswith(normalize_name(row["name"]))
+                                or normalize_name(row["name"]).startswith(normalized_comp)
                             ]
-                            if len(matches_by_name) == 1:
-                                return matches_by_name[0]["id"]
-                            cur.execute(
-                                """
-                                INSERT INTO teams (provider, provider_team_id, name)
-                                VALUES (%s, %s, %s)
-                                ON CONFLICT (provider, provider_team_id)
-                                DO UPDATE SET name = EXCLUDED.name
-                                RETURNING id
-                                """,
-                                ("football-data.org", str(provider_team), team_name),
-                            )
-                            return cur.fetchone()["id"]
+                            if len(comp_matches) == 1:
+                                competition_cache[cache_key] = comp_matches[0]["id"]
+                            else:
+                                cur.execute(
+                                    """
+                                    INSERT INTO competitions
+                                      (provider, provider_competition_id, name, season_label)
+                                    VALUES (%s, %s, %s, %s)
+                                    ON CONFLICT (provider, provider_competition_id, season_label)
+                                    DO UPDATE SET name = EXCLUDED.name
+                                    RETURNING id
+                                    """,
+                                    ("football-data.org", competition_code, competition_name, label),
+                                )
+                                competition_cache[cache_key] = cur.fetchone()["id"]
+                        competition_id = competition_cache[cache_key]
 
-                        home_id = resolve_team(home, (item.get("homeTeam") or {}).get("id"))
-                        away_id = resolve_team(away, (item.get("awayTeam") or {}).get("id"))
+                        home_id = resolve_team(home, home_provider_id)
+                        away_id = resolve_team(away, away_provider_id)
                         if home_id == away_id:
                             skipped += 1
                             continue
