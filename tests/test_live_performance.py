@@ -90,3 +90,25 @@ def test_competition_breakdown_keeps_small_samples_visible_but_exploratory():
     report = build_live_settlement_report([_row(index) for index in range(3)])
     assert report["models"][0]["competition_breakdown"][0]["metrics"]["sample_size"] == 3
     assert report["intelligence_rules"]["minimum_competition_sample"] == 30
+
+
+
+def test_competition_diagnostics_require_sample_before_review_flag():
+    rows = [_row(index, competition="Small League") for index in range(10)]
+    report = build_live_settlement_report(rows)
+    diagnostic = report["models"][0]["competition_breakdown"][0]
+    assert diagnostic["diagnostic_status"] == "insufficient_sample"
+
+
+def test_competition_review_flag_uses_worse_log_loss_threshold():
+    rows = [
+        _row(index, competition="Strong League", prediction=(0.8, 0.1, 0.1), outcome="H")
+        for index in range(40)
+    ] + [
+        _row(index + 40, competition="Weak League", prediction=(0.8, 0.1, 0.1), outcome="A")
+        for index in range(40)
+    ]
+    report = build_live_settlement_report(rows)
+    statuses = {item["competition"]: item["diagnostic_status"] for item in report["models"][0]["competition_breakdown"]}
+    assert statuses["Weak League"] == "review"
+    assert statuses["Strong League"] == "within_model_range"
