@@ -12,6 +12,7 @@ type Prediction = {
   top_scores: { score: string; probability: number }[];
   warning: string;
   odds_maker: { margin: number; notice: string; markets: Record<string, { overround: number; selections: Record<string, { probability: number; fair_decimal_odds: number | null; modelled_book_odds: number | null }> }> };
+  market_comparison?: { market_overround: number; notice: string; selections: { model_probability: number; market_fair_probability: number; probability_edge: number; bookmaker_decimal_odds: number; model_fair_decimal_odds: number | null; expected_value_per_unit: number }[] };
   quality: { status: string; note: string };
 };
 
@@ -32,6 +33,9 @@ export default function Home() {
   const [away, setAway] = useState("Away team");
   const [homeXg, setHomeXg] = useState("1.45");
   const [awayXg, setAwayXg] = useState("1.05");
+  const [homeOdds, setHomeOdds] = useState("");
+  const [drawOdds, setDrawOdds] = useState("");
+  const [awayOdds, setAwayOdds] = useState("");
   const [result, setResult] = useState<Prediction | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -53,7 +57,10 @@ export default function Home() {
           home_team: home.trim(),
           away_team: away.trim(),
           home_xg: Number(homeXg),
-          away_xg: Number(awayXg)
+          away_xg: Number(awayXg),
+          bookmaker_odds: [homeOdds, drawOdds, awayOdds].some(value => value.trim())
+            ? [homeOdds, drawOdds, awayOdds].map(value => value.trim() ? Number(value) : null)
+            : undefined
         })
       });
       const data = await response.json();
@@ -100,6 +107,12 @@ export default function Home() {
             <label className="field"><span>HOME EXPECTED GOALS (xG)</span><input type="number" min="0" max="8" step="0.01" value={homeXg} onChange={e => setHomeXg(e.target.value)} required /><small>Analyst-supplied input · 0–8</small></label>
             <label className="field"><span>AWAY EXPECTED GOALS (xG)</span><input type="number" min="0" max="8" step="0.01" value={awayXg} onChange={e => setAwayXg(e.target.value)} required /><small>Analyst-supplied input · 0–8</small></label>
           </div>
+          <div className="section-kicker">OPTIONAL / MARKET BENCHMARK</div>
+          <div className="xg-grid">
+            <label className="field"><span>BOOKMAKER HOME ODDS</span><input type="number" min="1.01" step="0.01" value={homeOdds} onChange={e => setHomeOdds(e.target.value)} placeholder="e.g. 2.10" /><small>Decimal odds · optional</small></label>
+            <label className="field"><span>BOOKMAKER DRAW ODDS</span><input type="number" min="1.01" step="0.01" value={drawOdds} onChange={e => setDrawOdds(e.target.value)} placeholder="e.g. 3.40" /><small>Decimal odds · optional</small></label>
+            <label className="field"><span>BOOKMAKER AWAY ODDS</span><input type="number" min="1.01" step="0.01" value={awayOdds} onChange={e => setAwayOdds(e.target.value)} placeholder="e.g. 3.60" /><small>Decimal odds · optional</small></label>
+          </div>
           <div className="form-footer">
             <p>Inputs are assumptions, not live team statistics.</p>
             <button className="primary-button" disabled={loading}>{loading ? "CALCULATING…" : "RUN MATCH ANALYSIS"} <span>↗</span></button>
@@ -141,6 +154,15 @@ export default function Home() {
             })}
             <p className="model-warning">{result.odds_maker.notice}</p>
           </div>
+          {result.market_comparison && <div className="result-panel">
+            <div className="panel-label">MARKET BENCHMARK · POWER DE-VIG</div>
+            <p className="fixture-intro">Bookmaker overround: {(result.market_comparison.market_overround * 100).toFixed(2)}%. Positive probability edge means FUT estimates a higher chance than the margin-adjusted market.</p>
+            <div className="market-list">{result.market_comparison.selections.map((selection, index) => <div className="market-row" key={index}>
+              <span>{["Home", "Draw", "Away"][index]} · Edge {(selection.probability_edge * 100).toFixed(1)} pp</span>
+              <strong>EV {(selection.expected_value_per_unit * 100).toFixed(1)}%</strong>
+            </div>)}</div>
+            <p className="model-warning">{result.market_comparison.notice} This comparison is only as reliable as the underlying uncalibrated model.</p>
+          </div>}
           <p className="model-warning">{result.warning}</p>
         </section>}
 
