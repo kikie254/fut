@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 type UpcomingFixture = {
   id: number;
@@ -63,7 +63,7 @@ export default function UpcomingBoard() {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [message, setMessage] = useState("Loading upcoming fixtures from the FUT database…");
 
-  async function loadFixtures() {
+  const loadFixtures = useCallback(async () => {
     setLoading(true);
     setMessage("");
     try {
@@ -79,7 +79,7 @@ export default function UpcomingBoard() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   async function priceFixture(fixtureId: number) {
     setBusyId(fixtureId);
@@ -103,7 +103,7 @@ export default function UpcomingBoard() {
 
   useEffect(() => {
     void loadFixtures();
-  }, []);
+  }, [loadFixtures]);
 
   return (
     <section className="fixture-explorer upcoming-board">
