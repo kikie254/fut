@@ -58,10 +58,11 @@ def evaluate_1x2(
             (value - (1.0 if index == outcome else 0.0)) ** 2
             for index, value in enumerate(values)
         ))
-        predicted_cumulative = (values[0], values[0] + values[1])
+        # Conventional ordered 1X2 classes: away, draw, home.
+        predicted_cumulative = (values[2], values[2] + values[1])
         actual_cumulative = (
-            1.0 if outcome == 0 else 0.0,
-            1.0 if outcome <= 1 else 0.0,
+            1.0 if outcome == 2 else 0.0,
+            1.0 if outcome in (1, 2) else 0.0,
         )
         ranked_scores.append(sum(
             (predicted - target) ** 2
