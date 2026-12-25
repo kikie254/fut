@@ -140,7 +140,7 @@ export default function TodayBoard() {
       setFixtures(matches);
       setUpdatedAt(new Date().toLocaleTimeString("en-KE", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }));
       if (!matches.length) {
-        setMessage("No matches dated today were found in the currently imported competitions. FUT will not invent fixtures or carry yesterday's picks forward.");
+        setMessage("No matches were found for this date in the currently imported competitions. FUT will not invent fixtures or carry results forward.");
         return;
       }
 
@@ -184,12 +184,13 @@ export default function TodayBoard() {
     return competitionMatches && statusMatches;
   }), [fixtures, competitionFilter, statusFilter]);
 
+  const visibleFixtureIds = useMemo(() => new Set(visibleFixtures.map((fixture) => fixture.id)), [visibleFixtures]);
   const topPicks = useMemo(() => analyses
-    .filter((item) => item.forecast && (item.forecast.quality.can_publish || item.forecast.quality.can_preview))
+    .filter((item) => visibleFixtureIds.has(item.fixture.id) && item.forecast && (item.forecast.quality.can_publish || item.forecast.quality.can_preview))
     .map((item) => ({ ...item, pick: bestMarket(item.forecast!) }))
     .filter((item) => item.pick !== null)
     .sort((a, b) => (b.pick?.probability ?? 0) - (a.pick?.probability ?? 0))
-    .slice(0, 5), [analyses]);
+    .slice(0, 5), [analyses, visibleFixtureIds]);
 
   return (
     <section className="today-board">
@@ -214,7 +215,7 @@ export default function TodayBoard() {
       </div>
 
       <div className="today-summary">
-        <div><span>FIXTURES TODAY</span><strong>{visibleFixtures.length}</strong></div>
+        <div><span>FIXTURES SELECTED DAY</span><strong>{visibleFixtures.length}</strong></div>
         <div><span>QUALIFIED TOP PICKS</span><strong>{topPicks.length}</strong></div>
         <div><span>LAST CHECKED · EAT</span><strong>{updatedAt || "—"}</strong></div>
       </div>
@@ -252,6 +253,8 @@ export default function TodayBoard() {
           const analysis = analyses.find((item) => item.fixture.id === fixture.id);
           const forecast = analysis?.forecast;
           const pick = forecast ? bestMarket(forecast) : null;
+          const rawStatus = fixture.status.toUpperCase();
+          const displayStatus = ["IN_PLAY", "LIVE"].includes(rawStatus) ? "LIVE" : ["PAUSED", "HALF_TIME"].includes(rawStatus) ? "HALF-TIME" : ["FINISHED", "AWARDED"].includes(rawStatus) ? "FINISHED" : ["POSTPONED", "CANCELLED", "SUSPENDED"].includes(rawStatus) ? rawStatus : "UPCOMING";
           return (
             <article className="today-fixture" key={fixture.id}>
               <div className="today-kickoff">{kickoffLabel(fixture)}{fixture.home_score !== null && fixture.home_score !== undefined && fixture.away_score !== null && fixture.away_score !== undefined ? <strong className="fixture-result">{fixture.home_score} – {fixture.away_score}</strong> : null}</div>
@@ -262,7 +265,7 @@ export default function TodayBoard() {
                 {analysis?.error && <small className="today-warning">{analysis.error}</small>}
                 {forecast && !forecast.quality.can_publish && <small className="today-warning">RESEARCH ONLY · {forecast.quality.limitations.join(" ")}</small>}
               </div>
-              <div className="today-status">{forecast?.quality.can_publish && pick ? `${pick.label} · ${pct(pick.probability)}` : forecast?.quality.can_preview && pick ? `PREVIEW · ${pick.label} · ${pct(pick.probability)}` : forecast ? "RESEARCH ONLY" : analysis?.error ? "CHECK REQUIRED" : "ANALYSING…"}</div>
+              <div className="today-status">{forecast?.quality.can_publish && pick ? `${pick.label} · ${pct(pick.probability)}` : forecast?.quality.can_preview && pick ? `PREVIEW · ${pick.label} · ${pct(pick.probability)}` : forecast ? "RESEARCH ONLY" : analysis?.error && displayStatus === "UPCOMING" ? "FORECAST UNAVAILABLE" : displayStatus}</div>
               {forecast && (
                 <details className="today-analysis">
                   <summary>OPEN FULL MATCH ANALYSIS</summary>
