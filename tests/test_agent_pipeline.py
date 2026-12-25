@@ -12,6 +12,10 @@ def test_pipeline_returns_auditable_agent_trace():
     assert "draw_no_bet" in result["odds_maker"]["markets"]
     assert result["odds_maker"]["correct_scores"]["selections"]["0-0"]["modelled_book_odds"] > 1
     assert result["odds_maker"]["markets"]["1x2"]["overround"] == pytest.approx(0.05)
+    assert result["odds_maker"]["markets"]["goal_bands"]["overround"] == pytest.approx(0.05)
+    assert result["odds_maker"]["markets"]["exact_goals"]["overround"] == pytest.approx(0.05)
+    assert result["odds_maker"]["markets"]["asian_handicap_home_m0_5"]["overround"] == pytest.approx(0.05)
+    assert result["odds_maker"]["markets"]["win_margin"]["overround"] == pytest.approx(0.05)
 
 
 def test_pipeline_rejects_same_team():
