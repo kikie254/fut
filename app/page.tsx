@@ -3,6 +3,7 @@
 import { FormEvent, useMemo, useState } from "react";
 import Link from "next/link";
 import FixtureExplorer from "./components/FixtureExplorer";
+import PerformancePanel from "./components/PerformancePanel";
 
 type Prediction = {
   model: string;
@@ -127,6 +128,8 @@ export default function Home() {
 
         {!result && !loading && <div className="empty-state"><span className="empty-symbol">＋</span><div><strong>Awaiting match inputs</strong><p>Enter expected-goal assumptions to generate a transparent probability distribution.</p></div></div>}
       </section>
+
+      <PerformancePanel />
 
       <section className="principles">
         <div className="section-kicker">THE FUT STANDARD</div>
