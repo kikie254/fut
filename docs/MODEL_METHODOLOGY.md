@@ -48,7 +48,7 @@ Important limitations:
 - Modelled prices are not bookmaker quotes or evidence of an exploitable edge.
 - No live odds provider is connected under the free-data configuration.
 - No historical closing-odds archive is currently available for CLV validation.
-- The independent-Poisson baseline is not calibrated and uses analyst-entered
+- The independent-Poisson baseline uses a validation-only temperature-scaling experiment in the historical backtest; the interactive analysis form uses analyst-entered
   expected goals in the interactive analysis form.
 - The 5% margin is a display assumption, not a claim about any bookmaker's margin.
 
@@ -80,7 +80,15 @@ ranked probability score using away/draw/home ordering, and top-class-confidence
 calibration buckets. It rejects non-finite probabilities and distributions
 that do not sum to one. These metrics are also included in the existing
 chronological `run_chronological_backtest` report and its persisted model-run
-JSON. Calibration buckets are diagnostics, not a fitted calibration transform.
+JSON.
+
+The current backtest can fit one multiclass temperature-scaling parameter on
+the 2024-25 validation period (minimum 100 forecasts) and apply it to the
+later 2025-26 and 2026-27 test periods. The held-out test seasons are not used
+to fit the calibration parameter. If validation history is too small, FUT
+explicitly skips calibration. This is a baseline calibration step, not proof
+of value or bookmaker-market profitability. Calibration buckets remain
+diagnostics, not a fitted calibration transform.
 
 The existing backtest forecasts every fixture on a calendar date before
 updating state with any result from that date. It compares the rolling-form
