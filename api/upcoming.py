@@ -1,6 +1,8 @@
 import json
 import os
 from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo
+from urllib.parse import parse_qs, urlparse
 from http.server import BaseHTTPRequestHandler
 
 import psycopg
@@ -23,6 +25,18 @@ class handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        query = parse_qs(urlparse(self.path).query)
+        requested_date = query.get("date", [None])[0]
+        if requested_date:
+            try:
+                selected_date = date.fromisoformat(requested_date)
+                if selected_date.isoformat() != requested_date:
+                    raise ValueError
+            except ValueError:
+                return self._send(400, {"status": "invalid_date", "message": "Date must use YYYY-MM-DD format."})
+        else:
+            selected_date = datetime.now(ZoneInfo("Africa/Nairobi")).date()
+
         database_url = os.environ.get("DATABASE_URL")
         if not database_url:
             return self._send(503, {
@@ -39,25 +53,29 @@ class handler(BaseHTTPRequestHandler):
                     SELECT
                       f.id, f.kickoff_at, f.match_date, f.source_local_time, f.source_precision,
                       f.source_updated_at, f.status,
+                      f.home_score, f.away_score,
                       c.name AS competition,
                       ht.name AS home_team, at.name AS away_team
                     FROM fixtures f
                     LEFT JOIN competitions c ON c.id = f.competition_id
                     JOIN teams ht ON ht.id = f.home_team_id
                     JOIN teams at ON at.id = f.away_team_id
-                    WHERE f.status IN ('SCHEDULED', 'TIMED', 'NOT_STARTED')
-                      AND (
-                        (f.kickoff_at IS NOT NULL AND f.kickoff_at > now())
-                        OR (f.kickoff_at IS NULL AND f.match_date >= (now() AT TIME ZONE 'Africa/Nairobi')::date)
-                      )
-                    ORDER BY COALESCE(f.kickoff_at, f.match_date::timestamp) ASC
-                    LIMIT 100
-                    """
+                    WHERE (
+                      (f.kickoff_at IS NOT NULL AND (f.kickoff_at AT TIME ZONE 'Africa/Nairobi')::date = %s)
+                      OR (f.kickoff_at IS NULL AND f.match_date = %s)
+                    )
+                    ORDER BY COALESCE(f.kickoff_at, f.match_date::timestamp) ASC,
+                             c.name ASC, ht.name ASC
+                    LIMIT 500
+                    """,
+                    (selected_date, selected_date),
                 ).fetchall()
             return self._send(200, {
                 "status": "ok",
                 "provider_scope": "FUT database; imported open fixture sources",
                 "retrieved_at": datetime.now(timezone.utc).isoformat(),
+                "date": selected_date.isoformat(),
+                "timezone": "Africa/Nairobi",
                 "count": len(rows),
                 "data": rows,
                 "notice": "Date-only fixtures have no verified kickoff time and are not eligible for immutable timestamped forecasts.",
