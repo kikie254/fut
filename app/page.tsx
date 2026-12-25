@@ -70,7 +70,7 @@ export default function Home() {
         <Link className="brand" href="/" aria-label="FUT Intelligence home">
           <span className="brand-mark">F</span>
           <span>FUT<span className="brand-muted"> / INTELLIGENCE</span></span>
-        </a>
+        </Link>
         <div className="top-status"><span className="status-dot" /> MODEL LAB <span className="status-divider">·</span> BASELINE V0.1</div>
       </header>
 
