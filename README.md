@@ -74,6 +74,20 @@ Send `Authorization: Bearer $FUT_ADMIN_SECRET`. Do not put the secret in browser
 The interactive baseline accepts analyst-supplied expected goals. Elo utilities, chronological splits, 1X2 scoring metrics and an auditable multi-stage quality/model/critic/explainer pipeline are implemented, but the baseline is not yet trained or calibrated on the imported historical dataset. The application must not publish this baseline as a verified live forecast.
 
 
+
+## Automatic data updates
+
+The repository includes a daily GitHub Actions workflow at `.github/workflows/daily-data-sync.yml`. It runs at 04:15 UTC, detects the current European football season, and imports all eight supported OpenFootball competitions. It can also be run manually from the GitHub Actions tab.
+
+Before the first run, add these repository Actions secrets in **GitHub → Settings → Secrets and variables → Actions → New repository secret**:
+
+- `FUT_ADMIN_SECRET`: the same server-side import bearer secret already configured in the Vercel project. Never put its value in source code or chat.
+- `VERCEL_AUTOMATION_BYPASS_SECRET`: required if Vercel Deployment Protection blocks automated requests. Create a Deployment Protection bypass secret for the project in Vercel, then store it here. If the deployment is not protected, this secret can be omitted.
+
+Run **FUT Daily Football Data Sync → Run workflow** once to verify the connection. A successful run imports the current season for each of the eight configured leagues. The importer stores a source snapshot for each distinct upstream dataset version and updates the current normalized fixture/result rows. Re-running an unchanged dataset is idempotent.
+
+The workflow does not create data that the provider does not publish. New results appear after OpenFootball publishes them and the next sync succeeds. The dashboard's live fixture adapter can fetch the upstream dataset directly when users browse it; the daily job keeps the database history current.
+
 ## Historical model evaluation
 
 Run the reproducible chronological evaluation after importing data:
