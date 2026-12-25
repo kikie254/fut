@@ -32,9 +32,21 @@ Pricing: https://www.football-data.org/pricing
 ### 3. StatsBomb Open Data — event-level research
 - Valuable event-level research data for selected competitions and seasons.
 - Use it for xG experiments and model research, not as a universal live feed.
-- Respect the dataset's attribution and usage terms.
+- Respect the dataset's attribution and usage terms; it is not a substitute for a licensed current xG feed.
+- Not currently ingested into production or used to train the deployed model.
 
-Repository: https://github.com/statsbomb/open-data
+Repository: https://github.com/hudl/open-data
+
+### 4. Openplay — large historical event/xG snapshot (candidate)
+- The published project README describes approximately 26,536 event-covered matches and 41.6 million events across major European leagues and selected international competitions, with shot-level xG.
+- Its stated dataset licence is CC BY 4.0 with attribution to "openplay (Noah Bair)".
+- The project also says the underlying event data was collected from public WhoScored pages showing an Opta feed and is not affiliated with or endorsed by the underlying rights holders. The dataset author's CC BY grant does not by itself settle every third-party rights question.
+- This is a static historical snapshot, not a current fixture/lineup/odds feed. It is not yet imported or used for production training. Before commercial use, verify the actual release assets, provenance, redistribution conditions and third-party rights.
+- If approved, use match-level team stats and shot-level xG as historical model features; do not ingest all 41.6 million event rows into the transactional Neon database.
+
+Project: https://github.com/lmmaster/openplay
+Licence statement: https://github.com/lmmaster/openplay/blob/main/LICENSE
+Dataset README: https://github.com/lmmaster/openplay/blob/main/README.md
 
 ## Paid candidates (not enabled under the current free budget)
 
@@ -53,12 +65,16 @@ Repository: https://github.com/statsbomb/open-data
 - Do not redistribute raw provider payloads unless provider terms explicitly permit it.
 
 
-### 4. Additional open-source research feeds
+### 5. Additional open-source research feeds
 
 - **StatsBomb Open Data:** selected competitions/seasons with match, event, lineup
   and shot-level data, including shot xG. It is not a universal live feed and
   must be used with StatsBomb attribution and logo requirements when publishing
-  derived research. Source: https://github.com/hudl/open-data
+  derived research. It is currently kept outside production training pending
+  review of usage rights. Source: https://github.com/hudl/open-data
+- **Openplay:** promising historical event/xG snapshot, but its upstream data
+  provenance and third-party rights require review before use in a commercial
+  bookmaker-style product. It is not yet integrated. Source: https://github.com/lmmaster/openplay
 - **OpenFootball historical seasons:** the CC0 football.json repository contains
   many historical league datasets beyond the nine current-season files currently
   whitelisted by FUT. Current importer support remains restricted to its explicit
@@ -73,7 +89,7 @@ xG, injuries, confirmed lineups and bookmaker odds. FUT must show provider cover
 and freshness per competition rather than imply worldwide completeness.
 
 
-### 5. Excluded pending explicit data rights
+### 6. Excluded pending explicit data rights
 
 - **Football-Data.co.uk:** valuable historical results, match statistics and bookmaker
   odds, including closing prices, but its published fair-use policy says the free
