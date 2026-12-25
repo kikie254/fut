@@ -1,0 +1,189 @@
+"""Leakage-aware rolling-form Elo/Poisson backtesting.
+
+All fixtures on the same calendar date are forecast from the state at the start
+of that date. Their results update the model only after every same-day forecast
+has been produced.
+"""
+from __future__ import annotations
+
+from collections import defaultdict, deque
+from dataclasses import dataclass, field
+from itertools import groupby
+from typing import Any, Iterable
+
+from fut.evaluation import evaluate_1x2
+from fut.model.elo import update_ratings
+from fut.model.poisson import predict_score_matrix
+
+
+@dataclass
+class TeamState:
+    rating: float = 1500.0
+    home_for: deque[float] = field(default_factory=lambda: deque(maxlen=10))
+    home_against: deque[float] = field(default_factory=lambda: deque(maxlen=10))
+    away_for: deque[float] = field(default_factory=lambda: deque(maxlen=10))
+    away_against: deque[float] = field(default_factory=lambda: deque(maxlen=10))
+
+
+@dataclass
+class LeagueState:
+    home_goals: deque[float] = field(default_factory=lambda: deque(maxlen=200))
+    away_goals: deque[float] = field(default_factory=lambda: deque(maxlen=200))
+    outcomes: list[float] = field(default_factory=lambda: [9.0, 5.4, 5.6])
+
+
+def _smoothed_mean(values: deque[float], prior: float, prior_count: int = 5) -> float:
+    return (sum(values) + prior * prior_count) / (len(values) + prior_count)
+
+
+def _outcome(home_goals: int, away_goals: int) -> int:
+    return 0 if home_goals > away_goals else 1 if home_goals == away_goals else 2
+
+
+def _period(match_date: str) -> str:
+    if "2024-07-01" <= match_date <= "2025-06-30":
+        return "validation_2024_25"
+    if "2025-07-01" <= match_date <= "2026-06-30":
+        return "test_2025_26"
+    if match_date >= "2026-07-01":
+        return "test_2026_27"
+    return "warmup"
+
+
+def run_chronological_backtest(matches: Iterable[dict[str, Any]]) -> dict[str, Any]:
+    """Evaluate a pre-match model on chronological finished-match records.
+
+    Required fields: match_date (ISO date), competition_id, home_team_id,
+    away_team_id, home_score, away_score. A stable fixture id is recommended.
+    """
+    rows = [row for row in matches if row.get("home_score") is not None and row.get("away_score") is not None]
+    rows.sort(key=lambda row: (
+        str(row["match_date"]), str(row.get("competition_id", "")), str(row.get("fixture_id", ""))
+    ))
+    if not rows:
+        raise ValueError("No completed fixtures were supplied.")
+
+    teams: dict[tuple[Any, Any], TeamState] = defaultdict(TeamState)
+    leagues: dict[Any, LeagueState] = defaultdict(LeagueState)
+    scored: list[dict[str, Any]] = []
+
+    for match_date, day_iter in groupby(rows, key=lambda row: str(row["match_date"])):
+        day = list(day_iter)
+        day_updates: list[dict[str, Any]] = []
+
+        # Forecast all matches on this date before applying any same-day result.
+        for match in day:
+            competition = match["competition_id"]
+            home_id, away_id = match["home_team_id"], match["away_team_id"]
+            home = teams[(competition, home_id)]
+            away = teams[(competition, away_id)]
+            league = leagues[competition]
+
+            league_home = sum(league.home_goals) / len(league.home_goals) if league.home_goals else 1.45
+            league_away = sum(league.away_goals) / len(league.away_goals) if league.away_goals else 1.15
+
+            home_attack = _smoothed_mean(home.home_for, league_home)
+            away_defence = _smoothed_mean(away.away_against, league_home)
+            away_attack = _smoothed_mean(away.away_for, league_away)
+            home_defence = _smoothed_mean(home.home_against, league_away)
+
+            home_xg = home_attack * away_defence / max(league_home, 0.1)
+            away_xg = away_attack * home_defence / max(league_away, 0.1)
+
+            elo_difference = home.rating + 65.0 - away.rating
+            elo_factor = 10.0 ** (elo_difference / 1600.0)
+            home_xg *= elo_factor ** 0.5
+            away_xg /= elo_factor ** 0.5
+            home_xg = min(4.5, max(0.1, home_xg))
+            away_xg = min(4.5, max(0.1, away_xg))
+
+            forecast = predict_score_matrix(home_xg, away_xg)
+            model_probs = [
+                forecast["markets"]["home_win"],
+                forecast["markets"]["draw"],
+                forecast["markets"]["away_win"],
+            ]
+            prior = league.outcomes
+            baseline_total = sum(prior)
+            baseline_probs = [value / baseline_total for value in prior]
+
+            actual_home, actual_away = int(match["home_score"]), int(match["away_score"])
+            actual = _outcome(actual_home, actual_away)
+            scored.append({
+                "fixture_id": match.get("fixture_id"),
+                "match_date": match_date,
+                "competition_id": competition,
+                "season_label": match.get("season_label"),
+                "outcome": actual,
+                "model_probs": model_probs,
+                "baseline_probs": baseline_probs,
+                "home_xg": home_xg,
+                "away_xg": away_xg,
+                "period": _period(match_date),
+            })
+            day_updates.append({
+                "competition": competition,
+                "home_id": home_id,
+                "away_id": away_id,
+                "home_goals": actual_home,
+                "away_goals": actual_away,
+            })
+
+        # Update team, Elo and league state only after the entire date is forecast.
+        for item in day_updates:
+            competition = item["competition"]
+            home = teams[(competition, item["home_id"])]
+            away = teams[(competition, item["away_id"])]
+            home_goals, away_goals = item["home_goals"], item["away_goals"]
+
+            new_home, new_away = update_ratings(
+                home.rating, away.rating, home_goals, away_goals
+            )
+            home.rating, away.rating = new_home, new_away
+            home.home_for.append(home_goals)
+            home.home_against.append(away_goals)
+            away.away_for.append(away_goals)
+            away.away_against.append(home_goals)
+
+            league = leagues[competition]
+            league.home_goals.append(home_goals)
+            league.away_goals.append(away_goals)
+            league.outcomes[_outcome(home_goals, away_goals)] += 1.0
+
+    metrics: dict[str, Any] = {}
+    for period in ("validation_2024_25", "test_2025_26", "test_2026_27"):
+        period_rows = [row for row in scored if row["period"] == period]
+        if not period_rows:
+            metrics[period] = {"sample_size": 0, "status": "no_data"}
+            continue
+        model = evaluate_1x2(
+            [row["model_probs"] for row in period_rows],
+            [row["outcome"] for row in period_rows],
+        )
+        baseline = evaluate_1x2(
+            [row["baseline_probs"] for row in period_rows],
+            [row["outcome"] for row in period_rows],
+        )
+        metrics[period] = {
+            "sample_size": model["sample_size"],
+            "model": model,
+            "league_frequency_baseline": baseline,
+            "log_loss_improvement": baseline["mean_log_loss"] - model["mean_log_loss"],
+            "brier_improvement": baseline["mean_brier_score"] - model["mean_brier_score"],
+            "coverage": 1.0,
+        }
+
+    return {
+        "model_name": "rolling_form_elo_poisson",
+        "model_version": "0.1.0",
+        "method": "Same-day grouped chronological simulation; rolling home/away goal form, Elo strength and Poisson scoreline probabilities.",
+        "warmup_matches": sum(row["period"] == "warmup" for row in scored),
+        "validation_and_test_matches": sum(row["period"] != "warmup" for row in scored),
+        "metrics": metrics,
+        "limitations": [
+            "Historical source contains results and fixtures, not xG, confirmed lineups, injuries or odds.",
+            "Source local kickoff times have no reliable timezone; matches are grouped by calendar date.",
+            "The model is not calibrated and has not been compared with bookmaker closing probabilities.",
+            "The 2026-27 test window is an ongoing-season snapshot and will change as results are added.",
+        ],
+    }
