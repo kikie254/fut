@@ -21,7 +21,7 @@ FUT is a data-first football analysis and probability platform. It combines veri
 - **AI analyst:** tool-using agent that retrieves structured evidence and explains model outputs; it must not invent stats or override model probabilities.
 
 ## Core prediction markets
-1X2, double chance, draw-no-bet, totals (0.5–4.5), BTTS, team totals, clean sheet, and correct-score probability distribution. Markets are exposed only when the data supports them.
+1X2, double chance, draw-no-bet, Asian handicaps, totals (0.5–5.5), exact-goal counts, goal bands, winning margins, BTTS, team totals, clean sheets, win-to-nil and the full correct-score distribution. Markets are exposed only when the data supports them.
 
 ## Development
 See [AGENTS.md](./AGENTS.md), [architecture](./docs/ARCHITECTURE.md), [model methodology](./docs/MODEL_METHODOLOGY.md), and [data providers](./docs/DATA_SOURCES.md).
