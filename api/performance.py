@@ -104,9 +104,19 @@ def build_live_settlement_report(rows):
         for (group_key, competition_name), competition_rows in sorted(by_competition.items()):
             if group_key != (model_name, model_version):
                 continue
+            competition_metrics = _metric_rows(competition_rows)
+            sample_size = competition_metrics["sample_size"]
+            excess_log_loss = competition_metrics["mean_log_loss"] - metrics["mean_log_loss"]
+            diagnostic_status = (
+                "insufficient_sample" if sample_size < 30
+                else "review" if excess_log_loss >= 0.05 and competition_metrics["mean_log_loss"] >= metrics["mean_log_loss"] * 1.15
+                else "within_model_range"
+            )
             competition_reports.append({
                 "competition": competition_name,
-                "metrics": _metric_rows(competition_rows),
+                "metrics": competition_metrics,
+                "diagnostic_status": diagnostic_status,
+                "log_loss_vs_model_average": excess_log_loss,
             })
         reports.append({
             "model_name": model_name,
