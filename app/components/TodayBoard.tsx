@@ -1,0 +1,213 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+type Fixture = {
+  id: number;
+  kickoff_at: string | null;
+  match_date: string | null;
+  source_local_time: string | null;
+  source_precision: string;
+  status: string;
+  competition: string | null;
+  home_team: string;
+  away_team: string;
+};
+
+type Forecast = {
+  fixture: { id: number; competition: string; home_team: string; away_team: string; kickoff_at: string | null };
+  markets: Record<string, number>;
+  expected_goals: { home: number; away: number };
+  quality: {
+    status: string;
+    can_publish: boolean;
+    features: { history_matches: number; home_team_home_matches: number; away_team_away_matches: number };
+    limitations: string[];
+  };
+  warning: string;
+};
+
+type Analysed = { fixture: Fixture; forecast?: Forecast; error?: string };
+
+const TZ = "Africa/Nairobi";
+const PICK_MARKETS = [
+  ["home_win", "Home win"], ["draw", "Draw"], ["away_win", "Away win"],
+  ["over_1_5", "Over 1.5 goals"], ["over_2_5", "Over 2.5 goals"],
+  ["under_2_5", "Under 2.5 goals"], ["btts_yes", "Both teams to score"],
+] as const;
+
+function kenyaDate(value: string) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(new Date(value));
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+function todayInKenya() {
+  return kenyaDate(new Date().toISOString());
+}
+
+function kickoffLabel(fixture: Fixture) {
+  if (fixture.kickoff_at) {
+    return new Intl.DateTimeFormat("en-KE", {
+      timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: true,
+    }).format(new Date(fixture.kickoff_at));
+  }
+  if (fixture.source_local_time) return `${fixture.source_local_time.slice(0, 5)} · unverified timezone`;
+  return "Kick-off time not confirmed";
+}
+
+function bestMarket(forecast: Forecast) {
+  return PICK_MARKETS
+    .map(([key, label]) => ({ key, label, probability: forecast.markets[key] ?? 0 }))
+    .filter((item) => item.probability >= 0.55)
+    .sort((a, b) => b.probability - a.probability)[0] ?? null;
+}
+
+function pct(value: number) {
+  return `${(value * 100).toFixed(1)}%`;
+}
+
+async function analyseOne(fixture: Fixture): Promise<Analysed> {
+  if (!fixture.kickoff_at || fixture.source_precision !== "timestamp") {
+    return { fixture, error: "Research only · verified kick-off timestamp unavailable." };
+  }
+  try {
+    const response = await fetch("/api/predict_fixture", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fixture_id: fixture.id }),
+      cache: "no-store",
+    });
+    const payload = await response.json();
+    if (!response.ok) return { fixture, error: payload.detail || payload.message || "Forecast unavailable." };
+    return { fixture, forecast: payload };
+  } catch {
+    return { fixture, error: "Could not calculate this fixture." };
+  }
+}
+
+export default function TodayBoard() {
+  const [fixtures, setFixtures] = useState<Fixture[]>([]);
+  const [analyses, setAnalyses] = useState<Analysed[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState("");
+  const [updatedAt, setUpdatedAt] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setMessage("");
+    setAnalyses([]);
+    try {
+      const response = await fetch("/api/upcoming", { cache: "no-store" });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message || "Today's fixtures could not be loaded.");
+      const today = todayInKenya();
+      const matches = (payload.data ?? []).filter((fixture: Fixture) => {
+        const fixtureDay = fixture.kickoff_at ? kenyaDate(fixture.kickoff_at) : fixture.match_date;
+        return fixtureDay === today;
+      }).sort((a: Fixture, b: Fixture) => {
+        if (a.kickoff_at && b.kickoff_at) return Date.parse(a.kickoff_at) - Date.parse(b.kickoff_at);
+        if (a.kickoff_at) return -1;
+        if (b.kickoff_at) return 1;
+        return (a.source_local_time ?? "").localeCompare(b.source_local_time ?? "");
+      });
+      setFixtures(matches);
+      setUpdatedAt(new Date().toLocaleTimeString("en-KE", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }));
+      if (!matches.length) {
+        setMessage("No matches dated today were found in the currently imported competitions. FUT will not invent fixtures or carry yesterday's picks forward.");
+        return;
+      }
+
+      const eligible = matches.filter((fixture: Fixture) => fixture.kickoff_at && fixture.source_precision === "timestamp").slice(0, 18);
+      const results: Analysed[] = [];
+      for (let index = 0; index < eligible.length; index += 3) {
+        const batch = await Promise.all(eligible.slice(index, index + 3).map(analyseOne));
+        results.push(...batch);
+        setAnalyses([...results]);
+      }
+      const excluded = matches.filter((fixture: Fixture) => !fixture.kickoff_at || fixture.source_precision !== "timestamp")
+        .map((fixture: Fixture) => ({ fixture, error: "Research only · exact kick-off time not supplied by source." }));
+      setAnalyses([...results, ...excluded]);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Today's dashboard could not be loaded.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const topPicks = useMemo(() => analyses
+    .filter((item) => item.forecast?.quality.can_publish && item.forecast.quality.status === "PUBLISHED")
+    .map((item) => ({ ...item, pick: bestMarket(item.forecast!) }))
+    .filter((item) => item.pick !== null)
+    .sort((a, b) => (b.pick?.probability ?? 0) - (a.pick?.probability ?? 0))
+    .slice(0, 5), [analyses]);
+
+  return (
+    <section className="today-board">
+      <div className="today-header">
+        <div>
+          <div className="section-kicker">FUT DAILY INTELLIGENCE · {TZ}</div>
+          <h2>Today's matches <span>{todayInKenya()}</span></h2>
+          <p>Today's fixtures, model analysis and evidence-qualified top picks. Kick-off times are shown in East Africa Time.</p>
+        </div>
+        <button className="secondary-button" onClick={load} disabled={loading}>{loading ? "UPDATING…" : "REFRESH TODAY"}</button>
+      </div>
+
+      <div className="today-summary">
+        <div><span>FIXTURES TODAY</span><strong>{fixtures.length}</strong></div>
+        <div><span>QUALIFIED TOP PICKS</span><strong>{topPicks.length}</strong></div>
+        <div><span>LAST CHECKED · EAT</span><strong>{updatedAt || "—"}</strong></div>
+      </div>
+
+      {loading && <p className="fixture-message">Loading today's fixtures and analysing eligible matches…</p>}
+      {message && <p className="fixture-message" role="status">{message}</p>}
+
+      {!loading && topPicks.length > 0 && (
+        <div className="top-picks">
+          <div className="panel-label">TOP PICKS · PUBLISHED FORECASTS ONLY</div>
+          <div className="top-pick-grid">
+            {topPicks.map((item) => (
+              <article className="top-pick-card" key={item.fixture.id}>
+                <span>{item.fixture.competition || "Competition"}</span>
+                <strong>{item.fixture.home_team} <i>vs</i> {item.fixture.away_team}</strong>
+                <div className="pick-choice"><b>{item.pick?.label}</b><strong>{pct(item.pick?.probability ?? 0)}</strong></div>
+                <small>{kickoffLabel(item.fixture)} EAT · {item.forecast?.quality.features.history_matches} historical matches</small>
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!loading && fixtures.length > 0 && topPicks.length === 0 && (
+        <p className="fixture-message">No picks currently meet the publication-quality threshold. Match listings remain visible below; research-only forecasts are not promoted as top picks.</p>
+      )}
+
+      <div className="today-fixtures">
+        <div className="panel-label">ALL TODAY'S FIXTURES</div>
+        {fixtures.map((fixture) => {
+          const analysis = analyses.find((item) => item.fixture.id === fixture.id);
+          const forecast = analysis?.forecast;
+          const pick = forecast ? bestMarket(forecast) : null;
+          return (
+            <article className="today-fixture" key={fixture.id}>
+              <div className="today-kickoff">{kickoffLabel(fixture)}</div>
+              <div className="today-match">
+                <span>{fixture.competition || "Competition unavailable"}</span>
+                <strong>{fixture.home_team} <i>vs</i> {fixture.away_team}</strong>
+                {forecast && <small>1X2 · {pct(forecast.markets.home_win)} / {pct(forecast.markets.draw)} / {pct(forecast.markets.away_win)} · xG {forecast.expected_goals.home.toFixed(2)}–{forecast.expected_goals.away.toFixed(2)}</small>}
+                {analysis?.error && <small className="today-warning">{analysis.error}</small>}
+                {forecast && !forecast.quality.can_publish && <small className="today-warning">RESEARCH ONLY · {forecast.quality.limitations.join(" ")}</small>}
+              </div>
+              <div className="today-status">{forecast?.quality.can_publish && pick ? `${pick.label} · ${pct(pick.probability)}` : forecast ? "RESEARCH ONLY" : analysis ? "TIME / DATA CHECK" : "ANALYSING…"}</div>
+            </article>
+          );
+        })}
+      </div>
+      <p className="model-warning">Top picks are ranked by model probability, not guaranteed outcomes or bookmaker value. Only fresh, timestamped, sufficiently supported forecasts qualify. No bookmaker prices are implied.</p>
+    </section>
+  );
+}
