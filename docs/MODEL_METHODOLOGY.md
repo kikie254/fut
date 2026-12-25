@@ -127,3 +127,11 @@ team ratings for past fixtures. A minimum training sample is required. The
 challenger reports comparative metrics but cannot promote itself. Validation
 calibration, competition-level regression review, uncertainty analysis and a
 separate untouched final test are still required before any production switch.
+
+
+The chronological backtest now runs this challenger alongside the incumbent when
+at least 100 pre-validation warmup fixtures are available. It estimates rho
+from the warmup period only, freezes that value, and reports Dixon–Coles versus
+independent-Poisson log loss and Brier score separately for validation and
+subsequent test seasons. The challenger remains research-only; no validation or
+test result is used to refit rho, and no automatic model promotion is allowed.
