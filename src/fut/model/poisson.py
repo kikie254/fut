@@ -100,6 +100,11 @@ def predict_score_matrix(
         markets[f"away_over_{suffix}_goals"] = away_over
         markets[f"away_under_{suffix}_goals"] = 1.0 - away_over
 
+    markets["over_1_5"] = markets["over_1_5_goals"]
+    markets["over_2_5"] = markets["over_2_5_goals"]
+    markets["over_3_5"] = markets["over_3_5_goals"]
+    markets["under_2_5"] = markets["under_2_5_goals"]
+
     correct_scores.sort(key=lambda item: float(item["probability"]), reverse=True)
     return {
         "model": "independent_poisson_baseline_v0",
