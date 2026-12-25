@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
+import FixtureExplorer from "./components/FixtureExplorer";
 
 type Prediction = {
   model: string;
@@ -77,6 +78,8 @@ export default function Home() {
         <h1>Read the game.<br /><em>Respect the probabilities.</em></h1>
         <p className="hero-copy">A data-first football intelligence workspace. Explore score distributions and match probabilities without pretending uncertainty does not exist.</p>
       </section>
+
+      <FixtureExplorer />
 
       <section className="workspace">
         <div className="section-heading">
