@@ -4,13 +4,17 @@ import { useState } from "react";
 
 type Competition = { code: string; name: string; area?: string };
 type Fixture = {
-  id: number;
-  utcDate: string;
+  id: number | string;
+  utcDate?: string;
+  date?: string;
   status: string;
-  competition: string;
+  competition?: string;
   homeTeam: string;
   awayTeam: string;
+  homeScore?: number | null;
+  awayScore?: number | null;
   matchday?: number | null;
+  round?: string;
 };
 
 export default function FixtureExplorer() {
@@ -20,6 +24,7 @@ export default function FixtureExplorer() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("Connect the free football-data.org token to discover the competitions available to your account.");
   const [provider, setProvider] = useState("");
+  const [openLeague, setOpenLeague] = useState("en.1.json");
 
   async function loadCompetitions() {
     setBusy(true);
@@ -57,13 +62,32 @@ export default function FixtureExplorer() {
     }
   }
 
+  async function loadOpenDataset() {
+    setBusy(true);
+    setMessage("");
+    setFixtures([]);
+    try {
+      const response = await fetch(`/api/openfootball?season=2026-27&league=${encodeURIComponent(openLeague)}`);
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message || payload.detail || "Open dataset retrieval failed.");
+      setFixtures(payload.data || []);
+      setProvider(payload.provider || "OpenFootball");
+      setMessage(`${payload.data?.length || 0} fixtures/results loaded. ${payload.coverage_note || ""}`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to load open dataset.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <section className="fixture-explorer">
       <div className="section-heading">
         <div><div className="section-kicker">LIVE DATA CONNECTOR</div><h2>Fixture explorer</h2></div>
         <span className="tag">FREE-TIER PROVIDER</span>
       </div>
-      <p className="fixture-intro">Discover competitions and upcoming matches from the provider account. Coverage depends on the free plan; unsupported leagues are never filled with invented data.</p>
+      <p className="fixture-intro">Start with CC0 open fixture and result data without an API key. The optional football-data.org connector adds competition discovery where your free account has access. Neither source supplies xG or injury data.</p>
+      <div className="open-data-actions"><select aria-label="Open dataset league" value={openLeague} onChange={event => setOpenLeague(event.target.value)}><option value="en.1.json">England · Premier League</option><option value="en.2.json">England · Championship</option><option value="de.1.json">Germany · Bundesliga</option><option value="es.1.json">Spain · La Liga</option><option value="fr.1.json">France · Ligue 1</option><option value="it.1.json">Italy · Serie A</option><option value="nl.1.json">Netherlands · Eredivisie</option><option value="pt.1.json">Portugal · Primeira Liga</option></select><button className="primary-button" onClick={loadOpenDataset} disabled={busy}>LOAD FREE OPEN DATA ↗</button></div>
       <div className="fixture-actions">
         <button className="secondary-button" onClick={loadCompetitions} disabled={busy}>{busy ? "LOADING…" : "DISCOVER COMPETITIONS"}</button>
         <select aria-label="Competition" value={selected} onChange={event => setSelected(event.target.value)} disabled={!competitions.length || busy}>
@@ -75,8 +99,8 @@ export default function FixtureExplorer() {
       {provider && <p className="provider-label">SOURCE: {provider}</p>}
       {fixtures.length > 0 && <div className="fixture-list">
         {fixtures.map(fixture => <article className="fixture-row" key={fixture.id}>
-          <div className="fixture-date">{new Date(fixture.utcDate).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC</div>
-          <div className="fixture-teams"><strong>{fixture.homeTeam}</strong><span>vs</span><strong>{fixture.awayTeam}</strong></div>
+          <div className="fixture-date">{new Date(fixture.utcDate || fixture.date || "").toLocaleString(undefined, { dateStyle: "medium", ...(fixture.utcDate ? { timeStyle: "short" as const } : {}), timeZone: "UTC" })} UTC</div>
+          <div className="fixture-teams"><strong>{fixture.homeTeam}</strong><span>{fixture.homeScore !== undefined && fixture.homeScore !== null ? `${fixture.homeScore} : ${fixture.awayScore}` : "vs"}</span><strong>{fixture.awayTeam}</strong></div>
           <span className="fixture-status">{fixture.status}</span>
         </article>)}
       </div>}
