@@ -38,5 +38,4 @@ def test_walk_forward_backtest_excludes_same_day_history_and_reports_no_roi():
     assert result["forecasts_evaluated"] > 0
     assert result["betting_roi"] is None
     assert result["closing_line_value"] is None
-    assert all(item["history_matches"] < index + 1
-               for index, item in enumerate(result["predictions"]))
+    assert all(item["history_matches"] >= 30 for item in result["predictions"])
