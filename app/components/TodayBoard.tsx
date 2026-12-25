@@ -55,9 +55,9 @@ function kickoffLabel(fixture: Fixture) {
   if (fixture.kickoff_at) {
     return new Intl.DateTimeFormat("en-KE", {
       timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: true,
-    }).format(new Date(fixture.kickoff_at));
+    }).format(new Date(fixture.kickoff_at)) + " EAT";
   }
-  if (fixture.source_local_time) return `${fixture.source_local_time.slice(0, 5)} · unverified timezone`;
+  if (fixture.source_local_time) return `${fixture.source_local_time.slice(0, 5)} · source local time (timezone unverified)`;
   return "Kick-off time not confirmed";
 }
 
@@ -203,7 +203,7 @@ export default function TodayBoard() {
                 <span>{item.fixture.competition || "Competition"} · {item.forecast?.quality.can_preview ? "PREVIEW ONLY" : "PUBLISHED FORECAST"}</span>
                 <strong>{item.fixture.home_team} <i>vs</i> {item.fixture.away_team}</strong>
                 <div className="pick-choice"><b>{item.pick?.label}</b><strong>{pct(item.pick?.probability ?? 0)}</strong></div>
-                <small>{kickoffLabel(item.fixture)} EAT · {item.forecast?.quality.features.history_matches} historical matches</small>
+                <small>{kickoffLabel(item.fixture)} · {item.forecast?.quality.features.history_matches} historical matches</small>
                 {item.forecast && modelPrice(item.forecast, item.pick?.key ?? "")?.modelled_book_odds !== null && (
                   <small>FUT model price: {modelPrice(item.forecast, item.pick?.key ?? "")?.modelled_book_odds?.toFixed(2) ?? "—"} · illustrative, not a live bookmaker quote</small>
                 )}
