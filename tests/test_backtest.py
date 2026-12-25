@@ -46,3 +46,25 @@ def test_empty_history_is_rejected():
         assert "No completed fixtures" in str(exc)
     else:
         raise AssertionError("Empty backtest should be rejected.")
+
+
+def test_backtest_fits_dixon_coles_only_on_warmup_and_reports_challenger():
+    from datetime import date, timedelta
+
+    matches = []
+    start = date(2023, 1, 1)
+    for index in range(100):
+        day = start + timedelta(days=index)
+        matches.append(_match(
+            day.isoformat(), str(index), (index % 8) + 1,
+            ((index + 3) % 8) + 1, index % 3, (index + 1) % 3,
+        ))
+    matches.append(_match("2024-07-01", "validation", 1, 4, 1, 0))
+
+    report = run_chronological_backtest(matches)
+    challenger = report["dixon_coles_challenger"]
+    assert challenger["status"] == "evaluated_research_only"
+    assert challenger["fit"]["training_sample_size"] == 100
+    assert challenger["fit_split"] == "warmup_before_2024_07_01"
+    assert challenger["periods"]["validation_2024_25"]["sample_size"] == 1
+    assert challenger["promotion_status"].startswith("not_promoted")
