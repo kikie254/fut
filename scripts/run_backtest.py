@@ -21,6 +21,7 @@ def main() -> None:
         matches = conn.execute(
             """
             SELECT f.id AS fixture_id, f.match_date, f.competition_id,
+                   c.provider_competition_id AS competition_key,
                    f.home_team_id, f.away_team_id, f.home_score, f.away_score,
                    c.season_label
             FROM fixtures f
