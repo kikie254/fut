@@ -36,6 +36,8 @@ type LiveModel = {
   competition_breakdown: {
     competition: string;
     metrics: Metric & { mean_brier_score: number; ranked_probability_score: number };
+    diagnostic_status: "insufficient_sample" | "review" | "within_model_range";
+    log_loss_vs_model_average: number;
   }[];
 };
 type Performance = {
@@ -143,7 +145,7 @@ export default function PerformancePanel() {
                 {model.competition_breakdown.map(item => (
                   <div className="performance-row" key={item.competition}>
                     <span>{item.competition} · {item.metrics.sample_size.toLocaleString()} matches{item.metrics.sample_size < data.live_settled.intelligence_rules.minimum_competition_sample ? " · exploratory" : ""}</span>
-                    <strong>{percent(item.metrics.accuracy)} · LL {fixed(item.metrics.mean_log_loss)}</strong>
+                    <strong>{percent(item.metrics.accuracy)} · LL {fixed(item.metrics.mean_log_loss)} · {item.diagnostic_status.replaceAll("_", " ").toUpperCase()}</strong>
                   </div>
                 ))}
               </div>
