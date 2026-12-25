@@ -60,3 +60,26 @@
 .today-analysis-grid p,.analysis-footnote{font-size:10px;line-height:1.6;color:var(--muted);margin:8px 0 0}
 .analysis-footnote{border-top:1px solid #263a2e;padding-top:10px;margin-top:13px}
 @media(max-width:700px){.today-analysis-grid{grid-template-columns:1fr;gap:13px}}
+
+
+.data-health{margin:0 0 24px;border:1px solid var(--line);border-radius:12px;background:rgba(16,30,25,.7);padding:25px}
+.data-health .section-heading{margin-bottom:18px}
+.data-health .section-heading h2{font:600 23px Manrope,sans-serif;letter-spacing:-.035em;margin:8px 0 0}
+.data-health .secondary-button{min-height:40px}
+.data-health-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.data-health-summary div{display:flex;flex-direction:column;gap:7px;min-width:0}
+.data-health-summary span,.data-health-meta,.data-health-name span,.data-health-counts,.data-health-status small{font:9px 'DM Mono',monospace;color:var(--muted);letter-spacing:.04em}
+.data-health-summary strong{font:600 21px Manrope,sans-serif;color:var(--green)}
+.data-health-meta{display:flex;justify-content:space-between;gap:12px;padding:14px 0}
+.data-health-list{border-top:1px solid var(--line)}
+.data-health-row{display:grid;grid-template-columns:minmax(180px,1.4fr) minmax(130px,1fr) minmax(100px,auto);align-items:center;gap:15px;padding:13px 0;border-bottom:1px solid #1d2c24}
+.data-health-name{display:flex;flex-direction:column;gap:5px;min-width:0}
+.data-health-name strong{font:600 12px Manrope,sans-serif}
+.data-health-counts{display:flex;flex-direction:column;gap:5px}
+.data-health-status{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.data-health-status b{font:10px 'DM Mono',monospace}
+.data-health-status.fresh b{color:var(--green)}
+.data-health-status.delayed b{color:#e7c58c}
+.data-health-status.stale b,.data-health-status.never_synced b{color:var(--danger)}
+.data-health-note,.data-health-state{font-size:11px;color:var(--muted);line-height:1.7;margin:14px 0 0}
+@media(max-width:700px){.data-health{padding:19px 15px}.data-health .section-heading{flex-direction:row;align-items:center}.data-health .section-heading h2{font-size:18px}.data-health-summary{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px}.data-health-meta{flex-direction:column}.data-health-row{grid-template-columns:1fr auto;gap:8px}.data-health-counts{grid-column:1;flex-direction:row;flex-wrap:wrap;gap:9px}.data-health-status{grid-column:2;grid-row:1/3}.data-health-name strong{font-size:11px}}
