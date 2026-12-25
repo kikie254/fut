@@ -99,3 +99,33 @@ python scripts/run_backtest.py
 The runner uses prior-only rolling home/away goal form, cross-season Elo ratings and a Poisson scoreline model. It groups all matches on the same calendar date before updating state, preventing same-day result leakage. It compares 1X2 probabilities with a smoothed league-frequency baseline and stores the report in `model_runs`.
 
 The read-only dashboard endpoint is `/api/performance`. Its report is historical, uncalibrated and not compared with bookmaker closing odds; do not interpret it as a guarantee.
+
+
+## Odds-maker research tools
+
+The analysis endpoint returns model-derived fair decimal prices and illustrative
+bookmaker prices for 1X2, draw-no-bet, BTTS, match totals, team totals and correct
+scores. Standard markets use a 5% display margin; correct-score prices use a 20%
+illustrative margin. These are model prices, not live bookmaker quotes.
+
+You may optionally include a complete bookmaker 1X2 quote in the analysis request:
+
+```json
+{
+  "home_team": "Home FC",
+  "away_team": "Away FC",
+  "home_xg": 1.45,
+  "away_xg": 1.05,
+  "bookmaker_odds": [2.10, 3.40, 3.60]
+}
+```
+
+FUT removes the quoted market margin using the power method, then reports
+model-versus-market probability edge and expected value per unit at the supplied
+prices. A positive expected value is only a model-implied result; it is not proof
+of a real edge. The current model is not calibrated and no live bookmaker odds
+provider is connected.
+
+Do not use these prices for staking decisions. The research-only warning remains
+in force until fixture-linked inputs, calibration, odds-history validation and
+out-of-sample release gates have passed.
