@@ -104,9 +104,32 @@ def run_analysis_pipeline(
         raise ValueError("Model output failed independent checks: " + " ".join(critic["issues"]))
 
     output = model["output"]
-    pricing = price_probability_markets(
-        output["markets"], build_pricing_groups(output["markets"]), margin=0.05
+    pricing_markets = dict(output["markets"])
+    non_draw_probability = (
+        output["markets"]["home_win"] + output["markets"]["away_win"]
     )
+    groups = build_pricing_groups(pricing_markets)
+    if non_draw_probability > 0:
+        pricing_markets["dnb_home"] = output["markets"]["home_win"] / non_draw_probability
+        pricing_markets["dnb_away"] = output["markets"]["away_win"] / non_draw_probability
+        groups["draw_no_bet"] = ["dnb_home", "dnb_away"]
+    pricing = price_probability_markets(pricing_markets, groups, margin=0.05)
+
+    score_probabilities = {
+        f"{home_goals}-{away_goals}": probability
+        for home_goals, row in enumerate(output["score_matrix"])
+        for away_goals, probability in enumerate(row)
+    }
+    score_prices = price_probability_markets(
+        score_probabilities,
+        {"correct_score": list(score_probabilities)},
+        margin=0.20,
+    )
+    pricing["correct_scores"] = {
+        "target_margin": 0.20,
+        "overround": score_prices["markets"]["correct_score"]["overround"],
+        "selections": score_prices["markets"]["correct_score"]["selections"],
+    }
     return {
         **output,
         "odds_maker": pricing,
