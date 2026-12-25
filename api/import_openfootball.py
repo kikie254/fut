@@ -3,7 +3,7 @@ import hmac
 import json
 import os
 import re
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time as time_of_day, timezone
 from http.server import BaseHTTPRequestHandler
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
@@ -116,6 +116,15 @@ class handler(BaseHTTPRequestHandler):
                             skipped += 1
                             continue
 
+                        source_local_time = None
+                        raw_time = match.get("time")
+                        if isinstance(raw_time, str):
+                            try:
+                                source_local_time = time_of_day.fromisoformat(raw_time)
+                            except ValueError:
+                                source_local_time = None
+                        source_precision = "local_time" if source_local_time else "date"
+
                         score = (match.get("score") or {}).get("ft")
                         has_score = (
                             isinstance(score, list) and len(score) == 2
@@ -139,16 +148,18 @@ class handler(BaseHTTPRequestHandler):
                         cur.execute(
                             """INSERT INTO fixtures
                                (provider, provider_fixture_id, competition_id, home_team_id,
-                                away_team_id, match_date, source_precision, status,
-                                home_score, away_score, source_updated_at)
-                               VALUES (%s, %s, %s, %s, %s, %s, 'date', %s, %s, %s, NULL)
+                                away_team_id, match_date, source_local_time, source_timezone,
+                                source_precision, status, home_score, away_score, source_updated_at)
+                               VALUES (%s, %s, %s, %s, %s, %s, %s, NULL, %s, %s, %s, %s, NULL)
                                ON CONFLICT (provider, provider_fixture_id)
                                DO UPDATE SET
                                  competition_id = EXCLUDED.competition_id,
                                  home_team_id = EXCLUDED.home_team_id,
                                  away_team_id = EXCLUDED.away_team_id,
                                  match_date = EXCLUDED.match_date,
-                                 source_precision = 'date',
+                                 source_local_time = EXCLUDED.source_local_time,
+                                 source_timezone = NULL,
+                                 source_precision = EXCLUDED.source_precision,
                                  status = EXCLUDED.status,
                                  home_score = EXCLUDED.home_score,
                                  away_score = EXCLUDED.away_score,
@@ -156,7 +167,7 @@ class handler(BaseHTTPRequestHandler):
                                  updated_at = now()
                                RETURNING id""",
                             ("openfootball", provider_fixture_id, competition_id,
-                             team_ids[0], team_ids[1], match_date, status,
+                             team_ids[0], team_ids[1], match_date, source_local_time, source_precision, status,
                              score[0] if has_score else None,
                              score[1] if has_score else None)
                         )
@@ -175,7 +186,7 @@ class handler(BaseHTTPRequestHandler):
                 "skipped_records": skipped,
                 "source_hash": source_hash,
                 "retrieved_at": retrieved_at.isoformat(),
-                "note": "Date-only source records were stored with match_date and no fabricated kickoff time."
+                "note": "Source local times are stored separately without timezone conversion; no UTC kickoff is fabricated."
             })
         except Exception:
             return self._send(500, {
