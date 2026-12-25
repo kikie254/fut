@@ -1,6 +1,10 @@
 import pytest
 
-from fut.model.odds import price_probability_markets, remove_overround
+from fut.model.odds import (
+    compare_model_to_bookmaker,
+    price_probability_markets,
+    remove_overround,
+)
 
 
 def test_power_de_vig_recovers_fair_probabilities_for_equal_margin():
@@ -36,3 +40,17 @@ def test_rejects_invalid_probability_group():
         price_probability_markets(
             {"home": 0.6, "away": 0.6}, {"1x2": ["home", "away"]}
         )
+
+
+def test_model_market_comparison_calculates_edge_and_expected_value():
+    result = compare_model_to_bookmaker(
+        [0.55, 0.25, 0.20], [2.0, 3.5, 4.5]
+    )
+    assert len(result["selections"]) == 3
+    assert result["selections"][0]["expected_value_per_unit"] == pytest.approx(0.10)
+    assert result["selections"][0]["probability_edge"] > 0
+
+
+def test_model_market_comparison_rejects_mismatched_selections():
+    with pytest.raises(ValueError):
+        compare_model_to_bookmaker([0.6, 0.4], [2.0, 3.0, 4.0])
