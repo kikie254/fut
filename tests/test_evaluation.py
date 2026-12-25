@@ -27,3 +27,10 @@ def test_invalid_probability_sum_is_rejected():
 def test_outcome_out_of_range_is_rejected():
     with pytest.raises(ValueError):
         evaluate_1x2([[0.5, 0.3, 0.2]], [3])
+
+
+def test_accuracy_confidence_interval_contains_point_estimate():
+    result = evaluate_1x2([[0.6, 0.3, 0.1]] * 100, [0] * 60 + [1] * 25 + [2] * 15)
+    lower, upper = result["accuracy_ci95"]
+    assert lower <= result["accuracy"] <= upper
+    assert upper - lower < 0.2
