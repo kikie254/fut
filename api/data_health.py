@@ -59,7 +59,7 @@ class handler(BaseHTTPRequestHandler):
 
             competitions = []
             for row in rows:
-                fetched = row["last_fetched_at"]
+                fetched = row["last_synced_at"]
                 age_hours = (
                     max(0.0, (checked_at - fetched).total_seconds() / 3600)
                     if fetched else None
@@ -75,7 +75,7 @@ class handler(BaseHTTPRequestHandler):
                     "competition_code": row["competition_code"],
                     "competition": row["competition"],
                     "season": row["season"],
-                    "last_fetched_at": fetched.isoformat() if fetched else None,
+                    "last_successful_sync_at": fetched.isoformat() if fetched else None,
                     "age_hours": round(age_hours, 1) if age_hours is not None else None,
                     "freshness": freshness,
                     "fixtures": row["fixtures"],
