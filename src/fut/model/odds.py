@@ -11,8 +11,8 @@ from typing import Any, Mapping, Sequence
 
 def _validated_probabilities(probabilities: Sequence[float]) -> list[float]:
     values = [float(value) for value in probabilities]
-    if not values or any(not isfinite(value) or value <= 0 or value >= 1 for value in values):
-        raise ValueError("Probabilities must be finite and strictly between 0 and 1.")
+    if not values or any(not isfinite(value) or value < 0 or value > 1 for value in values):
+        raise ValueError("Probabilities must be finite and between 0 and 1.")
     total = sum(values)
     if abs(total - 1.0) > 1e-6:
         raise ValueError("Mutually exclusive probabilities must sum to one.")
@@ -64,13 +64,13 @@ def _price_group(probabilities: Sequence[float], margin: float) -> dict[str, Any
     values = _validated_probabilities(probabilities)
     if not isfinite(margin) or not 0 <= margin <= 0.25:
         raise ValueError("Margin must be between 0 and 0.25.")
-    fair_odds = [1.0 / value for value in values]
-    offered = [1.0 / (value * (1.0 + margin)) for value in values]
+    fair_odds = [1.0 / value if value > 0 else None for value in values]
+    offered = [1.0 / (value * (1.0 + margin)) if value > 0 else None for value in values]
     return {
         "fair_probabilities": values,
         "fair_decimal_odds": fair_odds,
         "modelled_book_odds": offered,
-        "overround": sum(1.0 / price for price in offered) - 1.0,
+        "overround": sum(1.0 / price for price in offered if price is not None) - 1.0,
     }
 
 
