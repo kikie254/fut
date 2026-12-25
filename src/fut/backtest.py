@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from itertools import groupby
 from typing import Any, Iterable
 
-from fut.evaluation import evaluate_1x2
+from fut.evaluation import apply_temperature_scaling, evaluate_1x2, fit_temperature_scaling
 from fut.model.elo import update_ratings
 from fut.model.poisson import predict_score_matrix
 
@@ -175,6 +175,37 @@ def run_chronological_backtest(matches: Iterable[dict[str, Any]]) -> dict[str, A
             "coverage": 1.0,
         }
 
+    validation_rows = [
+        row for row in scored if row["period"] == "validation_2024_25"
+    ]
+    calibration_report: dict[str, Any]
+    try:
+        calibration_report = fit_temperature_scaling(
+            [row["model_probs"] for row in validation_rows],
+            [row["outcome"] for row in validation_rows],
+            minimum_samples=100,
+        )
+        for period in ("test_2025_26", "test_2026_27"):
+            test_rows = [row for row in scored if row["period"] == period]
+            if not test_rows:
+                continue
+            calibrated = apply_temperature_scaling(
+                [row["model_probs"] for row in test_rows],
+                calibration_report["temperature"],
+            )
+            calibrated_metrics = evaluate_1x2(
+                calibrated, [row["outcome"] for row in test_rows]
+            )
+            metrics[period]["validation_fitted_temperature"] = calibration_report["temperature"]
+            metrics[period]["calibrated_model"] = calibrated_metrics
+            metrics[period]["calibration_fit_split"] = "validation_2024_25"
+    except ValueError as error:
+        calibration_report = {
+            "status": "not_fitted",
+            "reason": str(error),
+            "required_validation_samples": 100,
+        }
+
     return {
         "model_name": "rolling_form_elo_poisson",
         "model_version": "0.1.0",
@@ -186,10 +217,12 @@ def run_chronological_backtest(matches: Iterable[dict[str, Any]]) -> dict[str, A
             for row in scored[:5]
         ],
         "metrics": metrics,
+        "calibration": calibration_report,
         "limitations": [
             "Historical source contains results and fixtures, not xG, confirmed lineups, injuries or odds.",
             "Source local kickoff times have no reliable timezone; matches are grouped by calendar date.",
-            "The model is not calibrated and has not been compared with bookmaker closing probabilities.",
+            "Temperature scaling is fitted on the 2024-25 validation split only when at least 100 validation forecasts exist; this is not evidence of market profitability.",
+            "The model has not been compared with bookmaker closing probabilities.",
             "The 2026-27 test window is an ongoing-season snapshot and will change as results are added.",
         ],
     }
