@@ -77,9 +77,9 @@ A rolling home/away goal-form + cross-season Elo + Poisson baseline has been eva
 
 ## Automatic data updates
 
-Production uses a Vercel Cron at 04:15 UTC (07:15 Kenya time), configured in `vercel.json`, to call the protected `/api/daily-sync` route. That route imports all eight supported OpenFootball competitions for the current European season. A separate GitHub Actions workflow remains available for manual imports only.
+A GitHub Actions workflow runs daily at 04:15 UTC (07:15 Kenya time) and can also be triggered manually. It calls the protected `/api/daily-sync` route with the repository's encrypted bearer and Vercel protection-bypass secrets. This avoids relying on a scheduled request bypassing Vercel Authentication. The route imports all eight supported OpenFootball competitions for the current European season.
 
-The production Vercel project has `CRON_SECRET`, `FUT_ADMIN_SECRET`, and `VERCEL_AUTOMATION_BYPASS_SECRET` configured as server-side secrets. GitHub Actions also has encrypted repository secrets `FUT_ADMIN_SECRET` and `VERCEL_AUTOMATION_BYPASS_SECRET` for manual imports. Do not expose their values.
+The production Vercel project has `CRON_SECRET`, `FUT_ADMIN_SECRET`, and `VERCEL_AUTOMATION_BYPASS_SECRET` configured as sensitive server-side secrets. GitHub Actions has matching encrypted repository secrets `CRON_SECRET` and `VERCEL_AUTOMATION_BYPASS_SECRET`. Do not expose their values.
 
 - `FUT_ADMIN_SECRET`: the same server-side import bearer secret already configured in the Vercel project. Never put its value in source code or chat.
 - `VERCEL_AUTOMATION_BYPASS_SECRET`: required if Vercel Deployment Protection blocks automated requests. Create a Deployment Protection bypass secret for the project in Vercel, then store it here. If the deployment is not protected, this secret can be omitted.
