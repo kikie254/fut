@@ -18,6 +18,8 @@ type Forecast = {
   fixture: { id: number; competition: string; home_team: string; away_team: string; kickoff_at: string | null };
   markets: Record<string, number>;
   expected_goals: { home: number; away: number };
+  top_scores: { score: string; probability: number }[];
+  odds_maker: { markets: Record<string, { selections: Record<string, { fair_decimal_odds: number | null; modelled_book_odds: number | null }> }> };
   quality: {
     status: string;
     can_publish: boolean;
@@ -67,6 +69,14 @@ function bestMarket(forecast: Forecast) {
 
 function pct(value: number) {
   return `${(value * 100).toFixed(1)}%`;
+}
+
+function modelPrice(forecast: Forecast, key: string) {
+  for (const group of Object.values(forecast.odds_maker.markets)) {
+    const selection = group.selections[key];
+    if (selection) return selection;
+  }
+  return null;
 }
 
 async function analyseOne(fixture: Fixture): Promise<Analysed> {
@@ -176,6 +186,9 @@ export default function TodayBoard() {
                 <strong>{item.fixture.home_team} <i>vs</i> {item.fixture.away_team}</strong>
                 <div className="pick-choice"><b>{item.pick?.label}</b><strong>{pct(item.pick?.probability ?? 0)}</strong></div>
                 <small>{kickoffLabel(item.fixture)} EAT · {item.forecast?.quality.features.history_matches} historical matches</small>
+                {item.forecast && modelPrice(item.forecast, item.pick?.key ?? "")?.modelled_book_odds !== null && (
+                  <small>FUT model price: {modelPrice(item.forecast, item.pick?.key ?? "")?.modelled_book_odds?.toFixed(2) ?? "—"} · illustrative, not a live bookmaker quote</small>
+                )}
               </article>
             ))}
           </div>
@@ -203,6 +216,32 @@ export default function TodayBoard() {
                 {forecast && !forecast.quality.can_publish && <small className="today-warning">RESEARCH ONLY · {forecast.quality.limitations.join(" ")}</small>}
               </div>
               <div className="today-status">{forecast?.quality.can_publish && pick ? `${pick.label} · ${pct(pick.probability)}` : forecast ? "RESEARCH ONLY" : analysis ? "TIME / DATA CHECK" : "ANALYSING…"}</div>
+              {forecast && (
+                <details className="today-analysis">
+                  <summary>OPEN FULL MATCH ANALYSIS</summary>
+                  <div className="today-analysis-grid">
+                    <div>
+                      <span className="analysis-caption">MATCH RESULT PROBABILITIES</span>
+                      <div className="analysis-values"><b>Home {pct(forecast.markets.home_win)}</b><b>Draw {pct(forecast.markets.draw)}</b><b>Away {pct(forecast.markets.away_win)}</b></div>
+                    </div>
+                    <div>
+                      <span className="analysis-caption">GOALS &amp; BOTH TEAMS TO SCORE</span>
+                      <div className="analysis-values"><b>Over 1.5 {pct(forecast.markets.over_1_5)}</b><b>Over 2.5 {pct(forecast.markets.over_2_5)}</b><b>BTTS Yes {pct(forecast.markets.btts_yes)}</b></div>
+                    </div>
+                    <div>
+                      <span className="analysis-caption">EXPECTED GOALS</span>
+                      <div className="analysis-values"><b>{fixture.home_team} {forecast.expected_goals.home.toFixed(2)} xG</b><b>{fixture.away_team} {forecast.expected_goals.away.toFixed(2)} xG</b></div>
+                      <p>{forecast.expected_goals.home > forecast.expected_goals.away ? "The model estimates a higher goal expectation for the home side." : forecast.expected_goals.away > forecast.expected_goals.home ? "The model estimates a higher goal expectation for the away side." : "The model estimates similar goal expectations for both sides."}</p>
+                    </div>
+                    <div>
+                      <span className="analysis-caption">MOST LIKELY SCORELINES</span>
+                      <div className="analysis-values">{forecast.top_scores.slice(0, 3).map((score) => <b key={score.score}>{score.score} · {pct(score.probability)}</b>)}</div>
+                    </div>
+                  </div>
+                  <p className="analysis-footnote">Sample: {forecast.quality.features.history_matches} prior competition matches; {forecast.quality.features.home_team_home_matches} home matches for the home team and {forecast.quality.features.away_team_away_matches} away matches for the away team. Probabilities come from FUT&apos;s independent-Poisson baseline. Modelled odds are illustrative prices, not bookmaker quotes.</p>
+                  {forecast.quality.limitations.length > 0 && <p className="today-warning">{forecast.quality.limitations.join(" ")}</p>}
+                </details>
+              )}
             </article>
           );
         })}
