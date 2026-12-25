@@ -27,3 +27,48 @@ FUT is a data-first football analysis and probability platform. It combines veri
 See [AGENTS.md](./AGENTS.md), [architecture](./docs/ARCHITECTURE.md), [model methodology](./docs/MODEL_METHODOLOGY.md), and [data providers](./docs/DATA_SOURCES.md).
 
 The first milestone is a trustworthy data and evaluation foundation—not a flashy dashboard or unsupported accuracy claim.
+
+
+## Local development
+
+Requirements: Node.js 22+, Python 3.11+, and PostgreSQL only when testing persistence endpoints.
+
+```bash
+npm install
+npm run dev
+```
+
+In another terminal:
+
+```bash
+python -m pip install -e ".[dev]"
+python -m pytest -q
+python -m compileall -q src api
+npm run lint
+npx tsc --noEmit
+npm run build
+```
+
+## Environment variables
+
+Copy `.env.example` to `.env.local` for local development. Never commit real values.
+
+- `DATABASE_URL`: Neon PostgreSQL connection string.
+- `FUT_ADMIN_SECRET`: server-side bearer secret protecting historical imports.
+- `FOOTBALL_DATA_API_TOKEN`: optional token from football-data.org for its free-tier competition and fixture connector.
+
+## Free historical data import
+
+FUT includes a CC0 OpenFootball adapter for these current-season datasets: `en.1.json`, `en.2.json`, `de.1.json`, `es.1.json`, `fr.1.json`, `it.1.json`, `nl.1.json`, and `pt.1.json`.
+
+The protected server endpoint accepts a POST request at `/api/import_openfootball` with JSON such as:
+
+```json
+{"season":"2026-27","league":"en.1.json"}
+```
+
+Send `Authorization: Bearer $FUT_ADMIN_SECRET`. Do not put the secret in browser code, public query strings, or source control. The importer stores source snapshots and normalized fixtures/results in PostgreSQL. Date-only source records are stored with `match_date`; no kickoff time is fabricated.
+
+## Current model limitations
+
+The interactive baseline accepts analyst-supplied expected goals. Elo utilities, chronological splits, 1X2 scoring metrics and an auditable multi-stage quality/model/critic/explainer pipeline are implemented, but the baseline is not yet trained or calibrated on the imported historical dataset. The application must not publish this baseline as a verified live forecast.
