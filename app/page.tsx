@@ -142,12 +142,13 @@ export default function Home() {
           <div className="result-panel odds-panel">
             <div className="panel-label">FUT ODDS MAKER · MODELLED PRICES</div>
             <p className="fixture-intro">Illustrative decimal prices with a 5% target margin. Fair odds are before margin; offered prices are generated from this model, not fetched from bookmakers.</p>
-            {(["1x2", "draw_no_bet", "btts", "total_2_5_goals"] as const).map(groupKey => {
+            {(["1x2", "draw_no_bet", "btts", "total_2_5_goals", "goal_bands", "exact_goals", "win_margin", "asian_handicap_home_m0_5", "asian_handicap_home_m1_5"] as const).map(groupKey => {
               const group = result.odds_maker.markets[groupKey];
               if (!group) return null;
-              const labels: Record<string, string> = { home_win: "Home", draw: "Draw", away_win: "Away", btts_yes: "BTTS Yes", btts_no: "BTTS No", dnb_home: "Home (draw void)", dnb_away: "Away (draw void)", over_2_5_goals: "Over 2.5", under_2_5_goals: "Under 2.5" };
+              const labels: Record<string, string> = { home_win: "Home", draw: "Draw", away_win: "Away", btts_yes: "BTTS Yes", btts_no: "BTTS No", dnb_home: "Home (draw void)", dnb_away: "Away (draw void)", over_2_5_goals: "Over 2.5", under_2_5_goals: "Under 2.5", goals_0_1: "0–1 goals", goals_2_3: "2–3 goals", goals_4_plus: "4+ goals", home_win_by_1: "Home by 1", home_win_by_2: "Home by 2", home_win_by_3_plus: "Home by 3+", away_win_by_1: "Away by 1", away_win_by_2: "Away by 2", away_win_by_3_plus: "Away by 3+", exact_goals_6_plus: "6+ goals", asian_home_m0_5: "Home -0.5", asian_away_p0_5: "Away +0.5", asian_home_m1_5: "Home -1.5", asian_away_p1_5: "Away +1.5" };
+              const groupTitles: Record<string, string> = { "1x2": "MATCH RESULT", draw_no_bet: "DRAW NO BET", btts: "BOTH TEAMS TO SCORE", total_2_5_goals: "TOTAL GOALS 2.5", goal_bands: "TOTAL GOAL BANDS", exact_goals: "EXACT TOTAL GOALS", win_margin: "WINNING MARGIN", asian_handicap_home_m0_5: "ASIAN HANDICAP · HOME -0.5", asian_handicap_home_m1_5: "ASIAN HANDICAP · HOME -1.5" };
               return <div className="market-list" key={groupKey}>
-                <div className="panel-label">{groupKey === "1x2" ? "MATCH RESULT" : groupKey === "draw_no_bet" ? "DRAW NO BET" : groupKey === "btts" ? "BOTH TEAMS TO SCORE" : "TOTAL GOALS 2.5"} · {(group.overround * 100).toFixed(1)}% OVERROUND</div>
+                <div className="panel-label">{groupTitles[groupKey] || groupKey.toUpperCase()} · {(group.overround * 100).toFixed(1)}% OVERROUND</div>
                 {Object.entries(group.selections).map(([selection, price]) => <div className="market-row" key={selection}>
                   <span>{labels[selection] || selection}</span><strong>{price.modelled_book_odds === null ? "—" : price.modelled_book_odds.toFixed(2)}</strong>
                   <small>Fair {price.fair_decimal_odds === null ? "—" : price.fair_decimal_odds.toFixed(2)}</small>
