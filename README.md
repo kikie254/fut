@@ -72,3 +72,16 @@ Send `Authorization: Bearer $FUT_ADMIN_SECRET`. Do not put the secret in browser
 ## Current model limitations
 
 The interactive baseline accepts analyst-supplied expected goals. Elo utilities, chronological splits, 1X2 scoring metrics and an auditable multi-stage quality/model/critic/explainer pipeline are implemented, but the baseline is not yet trained or calibrated on the imported historical dataset. The application must not publish this baseline as a verified live forecast.
+
+
+## Historical model evaluation
+
+Run the reproducible chronological evaluation after importing data:
+
+```bash
+python scripts/run_backtest.py
+```
+
+The runner uses prior-only rolling home/away goal form, cross-season Elo ratings and a Poisson scoreline model. It groups all matches on the same calendar date before updating state, preventing same-day result leakage. It compares 1X2 probabilities with a smoothed league-frequency baseline and stores the report in `model_runs`.
+
+The read-only dashboard endpoint is `/api/performance`. Its report is historical, uncalibrated and not compared with bookmaker closing odds; do not interpret it as a guarantee.
