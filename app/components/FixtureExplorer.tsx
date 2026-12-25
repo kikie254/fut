@@ -7,6 +7,7 @@ type Fixture = {
   id: number | string;
   utcDate?: string;
   date?: string;
+  sourceLocalTime?: string | null;
   status: string;
   competition?: string;
   homeTeam: string;
@@ -99,7 +100,7 @@ export default function FixtureExplorer() {
       {provider && <p className="provider-label">SOURCE: {provider}</p>}
       {fixtures.length > 0 && <div className="fixture-list">
         {fixtures.map(fixture => <article className="fixture-row" key={fixture.id}>
-          <div className="fixture-date">{new Date(fixture.utcDate || fixture.date || "").toLocaleString(undefined, { dateStyle: "medium", ...(fixture.utcDate ? { timeStyle: "short" as const } : {}), timeZone: "UTC" })} UTC</div>
+          <div className="fixture-date">{fixture.utcDate ? `${new Date(fixture.utcDate).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC` : `${fixture.date || "Date unavailable"}${fixture.sourceLocalTime ? ` · ${fixture.sourceLocalTime} (source local time; timezone unspecified)` : ""}`}</div>
           <div className="fixture-teams"><strong>{fixture.homeTeam}</strong><span>{fixture.homeScore !== undefined && fixture.homeScore !== null ? `${fixture.homeScore} : ${fixture.awayScore}` : "vs"}</span><strong>{fixture.awayTeam}</strong></div>
           <span className="fixture-status">{fixture.status}</span>
         </article>)}
