@@ -9,6 +9,7 @@ from __future__ import annotations
 from math import isfinite
 from typing import Any
 
+from fut.model.odds import build_pricing_groups, price_probability_markets
 from fut.model.poisson import predict_score_matrix
 
 
@@ -103,8 +104,12 @@ def run_analysis_pipeline(
         raise ValueError("Model output failed independent checks: " + " ".join(critic["issues"]))
 
     output = model["output"]
+    pricing = price_probability_markets(
+        output["markets"], build_pricing_groups(output["markets"]), margin=0.05
+    )
     return {
         **output,
+        "odds_maker": pricing,
         "teams": {"home": home_team, "away": away_team},
         "quality": {
             "status": "RESEARCH-ONLY — NOT PUBLISHABLE",
