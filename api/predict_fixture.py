@@ -4,6 +4,7 @@ import os
 import sys
 from pathlib import Path
 from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo
 from http.server import BaseHTTPRequestHandler
 
 import psycopg
@@ -106,6 +107,7 @@ class handler(BaseHTTPRequestHandler):
                     return self._send(409, {"detail": "Fixture is not linked to a competition model."})
 
                 now = datetime.now(timezone.utc)
+                kenya_today = datetime.now(ZoneInfo("Africa/Nairobi")).date()
                 target_date = fixture["match_date"] or (
                     fixture["kickoff_at"].date() if fixture["kickoff_at"] else None
                 )
@@ -116,8 +118,8 @@ class handler(BaseHTTPRequestHandler):
                 if fixture["kickoff_at"] is not None:
                     if fixture["kickoff_at"] <= now:
                         return self._send(409, {"detail": "Fixture has already started or is no longer pre-match."})
-                elif target_date <= now.date():
-                    return self._send(409, {"detail": "Date-only fixtures on today or earlier cannot be safely forecast without a verified kickoff time."})
+                elif target_date < kenya_today:
+                    return self._send(409, {"detail": "Date-only fixture is in the past in Kenya time; no pre-match forecast was generated."})
 
                 history = conn.execute(
                     """
@@ -155,13 +157,24 @@ class handler(BaseHTTPRequestHandler):
                     fixture["kickoff_at"] is not None
                     and fixture["source_precision"] == "timestamp"
                 )
+                preview_only = (
+                    fixture["kickoff_at"] is None
+                    and target_date == kenya_today
+                    and features["sufficient_sample"]
+                    and source_fresh
+                    and model["truncation_mass_removed"] <= 0.01
+                )
                 publishable = (
                     features["sufficient_sample"]
                     and source_fresh
                     and exact_kickoff
                     and model["truncation_mass_removed"] <= 0.01
                 )
-                quality_status = "PUBLISHED" if publishable else "RESEARCH_ONLY"
+                quality_status = (
+                    "PUBLISHED" if publishable
+                    else "PREVIEW_ONLY" if preview_only
+                    else "RESEARCH_ONLY"
+                )
 
                 snapshot = {
                     "fixture_id": fixture["id"],
@@ -213,7 +226,9 @@ class handler(BaseHTTPRequestHandler):
         if not source_fresh:
             limitations.append("Fixture source update is missing or older than 72 hours.")
         if not exact_kickoff:
-            limitations.append("No verified UTC kickoff timestamp; forecast cannot be published to the immutable ledger.")
+            limitations.append(
+                "No verified UTC kickoff timestamp; this is a same-day preview only and is excluded from the immutable pre-match ledger."
+            )
         if model["truncation_mass_removed"] > 0.01:
             limitations.append("Scoreline grid truncation exceeds the 1% quality threshold.")
 
@@ -236,6 +251,7 @@ class handler(BaseHTTPRequestHandler):
             "quality": {
                 "status": quality_status,
                 "can_publish": publishable,
+                "can_preview": preview_only,
                 "forecast_id": forecast_id,
                 "features": features,
                 "limitations": limitations,
