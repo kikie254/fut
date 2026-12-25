@@ -130,7 +130,7 @@ class handler(BaseHTTPRequestHandler):
                       AND status = 'FINISHED'
                       AND home_score IS NOT NULL AND away_score IS NOT NULL
                       AND COALESCE(match_date, (kickoff_at AT TIME ZONE 'UTC')::date) < %s
-                    ORDER BY COALESCE(match_date, (kickoff_at AT TIME ZONE 'UTC')::date) ASC
+                    ORDER BY COALESCE(match_date, (kickoff_at AT TIME ZONE 'UTC')::date) DESC
                     LIMIT 2000
                     """,
                     (fixture["competition_id"], target_date),
