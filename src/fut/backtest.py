@@ -18,7 +18,6 @@ from fut.model.poisson import predict_score_matrix
 
 @dataclass
 class TeamState:
-    rating: float = 1500.0
     home_for: deque[float] = field(default_factory=lambda: deque(maxlen=10))
     home_against: deque[float] = field(default_factory=lambda: deque(maxlen=10))
     away_for: deque[float] = field(default_factory=lambda: deque(maxlen=10))
@@ -64,6 +63,7 @@ def run_chronological_backtest(matches: Iterable[dict[str, Any]]) -> dict[str, A
         raise ValueError("No completed fixtures were supplied.")
 
     teams: dict[tuple[Any, Any], TeamState] = defaultdict(TeamState)
+    ratings: dict[Any, float] = defaultdict(lambda: 1500.0)
     leagues: dict[Any, LeagueState] = defaultdict(LeagueState)
     scored: list[dict[str, Any]] = []
 
@@ -73,7 +73,7 @@ def run_chronological_backtest(matches: Iterable[dict[str, Any]]) -> dict[str, A
 
         # Forecast all matches on this date before applying any same-day result.
         for match in day:
-            competition = match["competition_id"]
+            competition = match.get("competition_key", match["competition_id"])
             home_id, away_id = match["home_team_id"], match["away_team_id"]
             home = teams[(competition, home_id)]
             away = teams[(competition, away_id)]
@@ -90,7 +90,9 @@ def run_chronological_backtest(matches: Iterable[dict[str, Any]]) -> dict[str, A
             home_xg = home_attack * away_defence / max(league_home, 0.1)
             away_xg = away_attack * home_defence / max(league_away, 0.1)
 
-            elo_difference = home.rating + 65.0 - away.rating
+            home_rating = ratings[home_id]
+            away_rating = ratings[away_id]
+            elo_difference = home_rating + 65.0 - away_rating
             elo_factor = 10.0 ** (elo_difference / 1600.0)
             home_xg *= elo_factor ** 0.5
             away_xg /= elo_factor ** 0.5
@@ -137,9 +139,9 @@ def run_chronological_backtest(matches: Iterable[dict[str, Any]]) -> dict[str, A
             home_goals, away_goals = item["home_goals"], item["away_goals"]
 
             new_home, new_away = update_ratings(
-                home.rating, away.rating, home_goals, away_goals
+                ratings[item["home_id"]], ratings[item["away_id"]], home_goals, away_goals
             )
-            home.rating, away.rating = new_home, new_away
+            ratings[item["home_id"]], ratings[item["away_id"]] = new_home, new_away
             home.home_for.append(home_goals)
             home.home_against.append(away_goals)
             away.away_for.append(away_goals)
