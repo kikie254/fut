@@ -17,6 +17,7 @@ type CompetitionHealth = {
 
 type HealthResponse = {
   status: string;
+  provider: string;
   checked_at: string;
   coverage: {
     configured_feeds: number;
