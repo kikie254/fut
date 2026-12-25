@@ -53,7 +53,7 @@ The model also improved log loss and Brier score versus the league-frequency bas
 
 ## Next engineering milestones
 
-1. Add daily ingestion and scheduled backtesting.
+1. Configure the two GitHub Actions secrets required by the daily sync, run it manually once, verify all eight import responses, then add scheduled backtesting.
 2. Extend verified data coverage with the user's free football-data.org token.
 3. Add Dixon-Coles low-score dependence and fit parameters on training/validation windows only.
 4. Add probability calibration, confidence intervals by market and reliability diagrams.
