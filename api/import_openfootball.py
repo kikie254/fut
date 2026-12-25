@@ -140,7 +140,7 @@ class handler(BaseHTTPRequestHandler):
                                    ON CONFLICT (provider, provider_team_id)
                                    DO UPDATE SET name = EXCLUDED.name
                                    RETURNING id""",
-                                ("openfootball", name.casefold(), name)
+                                ("openfootball", ALLOWED_LEAGUES[league].split(" · ")[0].casefold() + ":" + name.casefold(), name)
                             )
                             team_ids.append(cur.fetchone()[0])
 
