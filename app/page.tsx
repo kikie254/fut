@@ -4,6 +4,7 @@ import { FormEvent, useMemo, useState } from "react";
 import Link from "next/link";
 import FixtureExplorer from "./components/FixtureExplorer";
 import UpcomingBoard from "./components/UpcomingBoard";
+import TodayBoard from "./components/TodayBoard";
 import PerformancePanel from "./components/PerformancePanel";
 
 type Prediction = {
@@ -81,15 +82,16 @@ export default function Home() {
           <span className="brand-mark">F</span>
           <span>FUT<span className="brand-muted"> / INTELLIGENCE</span></span>
         </Link>
-        <div className="top-status"><span className="status-dot" /> MODEL LAB <span className="status-divider">·</span> ODDS ENGINE V0.2</div>
+        <div className="top-status"><span className="status-dot" /> DAILY MATCH CENTRE <span className="status-divider">·</span> MODEL V0.2</div>
       </header>
 
       <section className="hero">
         <div className="eyebrow"><span className="eyebrow-line" /> FOOTBALL ANALYSIS ENGINE</div>
-        <h1>Read the game.<br /><em>Respect the probabilities.</em></h1>
-        <p className="hero-copy">A data-first football intelligence workspace. Explore score distributions and match probabilities without pretending uncertainty does not exist.</p>
+        <h1>Today in football.<br /><em>Know the probabilities.</em></h1>
+        <p className="hero-copy">Your daily football analysis starts here: today’s fixtures, evidence-qualified top picks, match probabilities and transparent model limitations.</p>
       </section>
 
+      <TodayBoard />
       <UpcomingBoard />
       <FixtureExplorer />
 
