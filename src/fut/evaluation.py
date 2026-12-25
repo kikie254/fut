@@ -59,9 +59,17 @@ def evaluate_1x2(
         correct += int(max(range(3), key=values.__getitem__) == outcome)
 
     count = len(outcomes)
+    accuracy = correct / count
+    # Wilson score interval is more reliable than a normal approximation,
+    # especially for smaller ongoing-season samples.
+    z = 1.96
+    denominator = 1.0 + z * z / count
+    center = (accuracy + z * z / (2.0 * count)) / denominator
+    margin = z * ((accuracy * (1.0 - accuracy) / count + z * z / (4.0 * count * count)) ** 0.5) / denominator
     return {
         "sample_size": count,
-        "accuracy": correct / count,
+        "accuracy": accuracy,
+        "accuracy_ci95": [max(0.0, center - margin), min(1.0, center + margin)],
         "mean_log_loss": sum(log_losses) / count,
         "mean_brier_score": sum(brier_scores) / count,
     }
