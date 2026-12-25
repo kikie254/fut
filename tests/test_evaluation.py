@@ -1,6 +1,6 @@
 import pytest
 
-from fut.evaluation import chronological_split, evaluate_1x2
+from fut.evaluation import (apply_temperature_scaling, chronological_split, evaluate_1x2, fit_temperature_scaling)
 
 
 def test_chronological_split_never_shuffles():
@@ -41,3 +41,19 @@ def test_accuracy_confidence_interval_contains_point_estimate():
     lower, upper = result["accuracy_ci95"]
     assert lower <= result["accuracy"] <= upper
     assert upper - lower < 0.2
+
+
+
+def test_temperature_scaling_fits_only_with_sufficient_validation_data():
+    predictions = [[0.8, 0.1, 0.1] for _ in range(100)]
+    outcomes = [0] * 50 + [1] * 25 + [2] * 25
+    fitted = fit_temperature_scaling(predictions, outcomes, minimum_samples=100)
+    calibrated = apply_temperature_scaling(predictions, fitted["temperature"])
+    assert fitted["fit_split"] == "validation_only"
+    assert fitted["temperature"] > 1
+    assert all(abs(sum(row) - 1.0) < 1e-9 for row in calibrated)
+
+
+def test_temperature_scaling_refuses_small_validation_sample():
+    with pytest.raises(ValueError):
+        fit_temperature_scaling([[0.6, 0.3, 0.1]] * 10, [0] * 10, minimum_samples=100)
